@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
+import { GRANTABLE, parsePerms } from "./perms";
 import { formatDate, money } from "./booking";
 
 /**
@@ -370,5 +371,44 @@ export async function notifyNewMessage(messageId: string) {
       m.email ? `Reply straight to <a href="mailto:${m.email}">${m.email}</a>.` : "",
     ].filter(Boolean),
     button: { label: "Open your inbox", url: `${(s.siteUrl || "").replace(/\/$/, "")}/admin/messages` },
+  });
+}
+
+/**
+ * The email that carries an admin invitation.
+ *
+ * Returns false rather than throwing when email is not set up, so the Team
+ * page can fall back to "copy this link and send it yourself".
+ */
+export async function sendAdminInvite(inviteId: string): Promise<boolean> {
+  const [invite, s] = await Promise.all([
+    prisma.adminInvite.findUnique({ where: { id: inviteId } }),
+    prisma.siteSettings.findUnique({ where: { id: 1 } }),
+  ]);
+  if (!invite || !s) return false;
+
+  const base = (s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "");
+  const url = `${base}/admin/invite/${invite.token}`;
+  const sections = parsePerms(invite.permsJson)
+    .map((k) => GRANTABLE.find((i) => i.key === k)?.label)
+    .filter(Boolean);
+  const list =
+    invite.role === "owner"
+      ? "You will have full access, including managing the team."
+      : sections.length
+        ? `You will be able to see: ${sections.join(", ")}.`
+        : "";
+
+  return sendEmail({
+    to: invite.email,
+    subject: `You have been invited to the ${s.siteName} admin panel`,
+    heading: `${invite.invitedBy || s.siteName} has invited you`,
+    body: [
+      `You have been given access to the admin panel for <strong>${s.siteName}</strong>, where the website, rooms and bookings are managed.`,
+      list,
+      "Use the button below to choose your own password. The link works for seven days and can only be used once.",
+      `If you were not expecting this, you can ignore this email and nothing will happen.`,
+    ].filter(Boolean),
+    button: { label: "Set up your account", url },
   });
 }

@@ -3,16 +3,25 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "./prisma";
-import { getSession, verifyLogin, createSession, destroySession } from "./auth";
+import { verifyLogin, createSession, destroySession, currentAdmin } from "./auth";
+import { can } from "./perms";
 import { saveUploadedImage, UploadError } from "./upload";
 import { parseSections } from "./data";
 import { suggestSeo } from "./ai";
 import { suggestSeoFree } from "./seo-suggest";
 
-async function requireAuth() {
-  const s = await getSession();
-  if (!s) redirect("/admin/login");
-  return s;
+/**
+ * Every admin action goes through here.
+ *
+ * The menu already hides what someone cannot see, but hiding a link is not
+ * security: the form behind it can still be posted. Passing the section key
+ * means the server refuses the work as well.
+ */
+async function requireAuth(perm?: string) {
+  const a = await currentAdmin();
+  if (!a) redirect("/admin/login");
+  if (perm && !can(a, perm)) redirect("/admin?denied=" + encodeURIComponent(perm));
+  return a;
 }
 
 function str(fd: FormData, key: string, fallback = "") {
@@ -43,6 +52,7 @@ export async function loginAction(_prev: unknown, fd: FormData) {
   const password = str(fd, "password");
   const admin = await verifyLogin(email, password);
   if (!admin) return { error: "Incorrect email or password." };
+  await prisma.admin.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } }).catch(() => {});
   await createSession(admin.id, admin.email);
   redirect("/admin");
 }
@@ -54,7 +64,7 @@ export async function logoutAction() {
 
 // ── Site settings (contact, hours, social, brand, booking, SEO) ──
 export async function saveSettingsAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("settings");
 
   const logo = await tryUpload(file(fd, "logoFile"), "logo", "/admin/settings");
   const ogImage = await tryUpload(file(fd, "ogImageFile"), "share-image", "/admin/settings");
@@ -110,7 +120,7 @@ export async function saveSettingsAction(fd: FormData) {
 
 // ── Pages (hero + sections + SEO) ──
 export async function savePageAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("pages");
   const id = str(fd, "id");
   const page = await prisma.page.findUnique({ where: { id } });
   if (!page) redirect("/admin/pages");
@@ -155,7 +165,7 @@ export async function savePageAction(fd: FormData) {
 
 // ── Rooms (create / update) ──
 export async function saveRoomAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rooms");
   const id = str(fd, "id");
   const name = str(fd, "name").trim();
   let slug = str(fd, "slug").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -192,7 +202,7 @@ export async function saveRoomAction(fd: FormData) {
 }
 
 export async function deleteRoomAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rooms");
   const id = str(fd, "id");
   if (id) await prisma.room.delete({ where: { id } });
   revalidatePath("/", "layout");
@@ -201,7 +211,7 @@ export async function deleteRoomAction(fd: FormData) {
 
 // ── Explore cards (create / update / delete) ──
 export async function saveExploreAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("explore");
   const id = str(fd, "id");
   const title = str(fd, "title").trim();
   const slugify = (v: string) =>
@@ -244,7 +254,7 @@ export async function saveExploreAction(fd: FormData) {
 }
 
 export async function deleteExploreAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("explore");
   const id = str(fd, "id");
   if (id) await prisma.exploreItem.delete({ where: { id } });
   revalidatePath("/", "layout");
@@ -253,7 +263,7 @@ export async function deleteExploreAction(fd: FormData) {
 
 // ── AI SEO assistant ──
 export async function generateSeoAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("seo");
   const targetType = str(fd, "targetType");
   const targetId = str(fd, "targetId");
   const useAi = str(fd, "mode") === "ai";
@@ -325,7 +335,7 @@ export async function generateSeoAction(fd: FormData) {
 }
 
 export async function applySeoDraftAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("seo");
   const id = str(fd, "id");
   const withBody = bool(fd, "applyBody");
   const draft = await prisma.seoDraft.findUnique({ where: { id } });
@@ -366,7 +376,7 @@ export async function applySeoDraftAction(fd: FormData) {
 }
 
 export async function discardSeoDraftAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("seo");
   const id = str(fd, "id");
   if (id) await prisma.seoDraft.delete({ where: { id } }).catch(() => {});
   redirect("/admin/seo");
@@ -425,7 +435,7 @@ export async function sendMessageAction(
 
 // ── Messages inbox ──
 export async function markMessageAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("messages");
   const id = str(fd, "id");
   const action = str(fd, "do");
   if (!id) redirect("/admin/messages");
@@ -443,14 +453,14 @@ export async function markMessageAction(fd: FormData) {
 
 /** Empty the spam folder. Only ever touches what is filed as spam. */
 export async function emptySpamAction() {
-  await requireAuth();
+  await requireAuth("messages");
   await prisma.message.deleteMany({ where: { spam: true } });
   redirect("/admin/messages?show=spam&emptied=1");
 }
 
 /** Mark everything in the inbox as read, for when it has got away from you. */
 export async function readAllMessagesAction() {
-  await requireAuth();
+  await requireAuth("messages");
   await prisma.message.updateMany({
     where: { read: false, archived: false, spam: false },
     data: { read: true },
@@ -459,7 +469,7 @@ export async function readAllMessagesAction() {
 }
 
 export async function deleteConversationAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("chat");
   const id = str(fd, "id");
   if (id) await prisma.chatConversation.delete({ where: { id } }).catch(() => {});
   redirect("/admin/chat");
@@ -469,7 +479,7 @@ export async function deleteConversationAction(fd: FormData) {
 // Uploaded filenames start with the slug of whatever they belong to, so an
 // orphaned file can be matched back to its record.
 export async function relinkPhotosAction() {
-  await requireAuth();
+  await requireAuth("explore");
   const { uploadDirs } = await import("./storage");
   const fs = await import("fs");
   const path = await import("path");

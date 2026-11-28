@@ -2,7 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
 import { prisma } from "./prisma";
+import { can, parsePerms } from "./perms";
 
 const COOKIE = "paddocks_session";
 const secret = new TextEncoder().encode(
@@ -54,4 +56,38 @@ export async function getSession(): Promise<Session | null> {
 
 export function hashPassword(pw: string) {
   return bcrypt.hash(pw, 10);
+}
+
+/**
+ * The signed-in admin, read fresh from the database on every request.
+ *
+ * Deliberately not cached in the session cookie: when the owner changes
+ * someone's ticks, or takes their access away, it must take effect at once
+ * rather than whenever they next happen to sign in.
+ */
+export async function currentAdmin() {
+  const s = await getSession();
+  if (!s) return null;
+  const a = await prisma.admin.findUnique({
+    where: { id: s.adminId },
+    select: { id: true, email: true, name: true, role: true, permsJson: true },
+  });
+  if (!a) return null;
+  return { ...a, perms: parsePerms(a.permsJson) };
+}
+
+/** Use inside a server action: throws the caller back to login if they are not an owner. */
+export async function requireOwner() {
+  const a = await currentAdmin();
+  if (!a) redirect("/admin/login");
+  if (a.role !== "owner") redirect("/admin?denied=owner");
+  return a;
+}
+
+/** Use inside a server action: checks one section key from lib/perms. */
+export async function requirePerm(key: string) {
+  const a = await currentAdmin();
+  if (!a) redirect("/admin/login");
+  if (!can(a, key)) redirect("/admin?denied=" + encodeURIComponent(key));
+  return a;
 }

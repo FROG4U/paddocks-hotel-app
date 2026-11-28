@@ -17,8 +17,29 @@ model Admin {
   email        String   @unique
   name         String?
   passwordHash String
+  // "owner" sees everything and manages the team. "member" sees only the
+  // sections ticked for them in permsJson.
+  role         String   @default("member")
+  permsJson    String   @default("[]")
+  lastLoginAt  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+// ── Team invitations: a one-time link that lets someone set their own password ──
+model AdminInvite {
+  id         String   @id @default(cuid())
+  email      String
+  name       String   @default("")
+  token      String   @unique
+  role       String   @default("member")
+  permsJson  String   @default("[]")
+  invitedBy  String   @default("")
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([email])
 }
 
 // ── Global site settings: contact, hours, social, brand (single row id=1) ──

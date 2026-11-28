@@ -2,10 +2,27 @@ import Link from "next/link";
 import { getRooms, getSettings } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { Icon, type IconName } from "@/components/admin/icons";
+import { currentAdmin } from "@/lib/auth";
+import { ALL_ITEMS, can, isOwner, permForPath } from "@/lib/perms";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>;
+}) {
+  const { denied } = await searchParams;
+  const me = await currentAdmin();
+  // Only offer what this person has been given. A team member who looks after
+  // enquiries should not be shown a tile for the hotel's settings.
+  const allowed = (href: string) => {
+    if (!me) return false;
+    const item = permForPath(href);
+    if (!item) return true;
+    return item.ownerOnly ? isOwner(me) : can(me, item.key);
+  };
+  const deniedLabel = denied ? ALL_ITEMS.find((i) => i.key === denied)?.label : null;
   const [upcoming, awaiting, rooms, pages, explore, unread, spam, s] = await Promise.all([
     prisma.booking.count({ where: { status: "confirmed", checkOut: { gt: new Date().toISOString().slice(0, 10) } } }),
     prisma.booking.count({ where: { status: "awaiting_approval" } }),
@@ -21,12 +38,13 @@ export default async function Dashboard() {
   const bookable = rooms.filter((r) => r.bookable && r.basePrice > 0).length;
 
   // Anything the hotel needs to act on, said plainly and only when it is true.
-  const needsYou: { href: string; text: string }[] = [];
-  if (awaiting > 0) needsYou.push({ href: "/admin/bookings", text: `${awaiting} booking${awaiting === 1 ? "" : "s"} waiting for your approval` });
-  if (unread > 0) needsYou.push({ href: "/admin/messages", text: `${unread} unread enquir${unread === 1 ? "y" : "ies"}` });
-  if (spam > 0) needsYou.push({ href: "/admin/messages?show=spam", text: `${spam} in the spam folder, ready to clear` });
+  const needsYouAll: { href: string; text: string }[] = [];
+  const needsYou = () => needsYouAll.filter((n) => allowed(n.href));
+  if (awaiting > 0) needsYouAll.push({ href: "/admin/bookings", text: `${awaiting} booking${awaiting === 1 ? "" : "s"} waiting for your approval` });
+  if (unread > 0) needsYouAll.push({ href: "/admin/messages", text: `${unread} unread enquir${unread === 1 ? "y" : "ies"}` });
+  if (spam > 0) needsYouAll.push({ href: "/admin/messages?show=spam", text: `${spam} in the spam folder, ready to clear` });
 
-  const cards: { href: string; title: string; desc: string; icon: IconName }[] = [
+  const allCards: { href: string; title: string; desc: string; icon: IconName }[] = [
     ...(builtin
       ? [
           { href: "/admin/bookings", title: "Bookings", desc: `${upcoming} upcoming stay${upcoming === 1 ? "" : "s"}`, icon: "bookings" as IconName },
@@ -40,20 +58,34 @@ export default async function Dashboard() {
     { href: "/admin/explore", title: "Explore", desc: `${explore} places to visit nearby`, icon: "map" },
     { href: "/admin/seo", title: "SEO", desc: "How Google sees the site", icon: "search" },
     { href: "/admin/settings", title: "Contact & Settings", desc: "Address, phone, hours, social, branding", icon: "cog" },
+    ...(isOwner(me ?? { role: "", perms: [] })
+      ? [{ href: "/admin/team", title: "Team", desc: "Invite staff and choose what each person sees", icon: "people" as IconName }]
+      : []),
   ];
+  const cards = allCards.filter((c) => allowed(c.href));
 
   return (
     <div>
-      <h1 className="font-display text-[32px] leading-tight text-navy">Welcome back</h1>
+      <h1 className="font-display text-[32px] leading-tight text-navy">
+        Welcome back{me?.name ? `, ${me.name.split(" ")[0]}` : ""}
+      </h1>
       <p className="text-ink/55 mt-1 mb-7">
         Manage <strong className="text-ink/75 font-medium">{s.siteName}</strong>. Changes go live instantly.
       </p>
 
-      {needsYou.length > 0 && (
+      {denied && (
+        <div className="mb-7 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          {deniedLabel
+            ? `You do not have access to ${deniedLabel}. Ask the hotel owner if you need it.`
+            : "That part of the admin panel is for the hotel owner only."}
+        </div>
+      )}
+
+      {needsYou().length > 0 && (
         <div className="mb-7 rounded-xl border border-gold/40 bg-gold/[0.07] px-5 py-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/50 mb-2">Needs you</p>
           <ul className="space-y-1.5">
-            {needsYou.map((n) => (
+            {needsYou().map((n) => (
               <li key={n.text}>
                 <Link href={n.href} className="group inline-flex items-center gap-2 text-sm text-navy hover:underline">
                   <span className="w-1.5 h-1.5 rounded-full bg-gold flex-none" />

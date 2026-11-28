@@ -3,16 +3,20 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "./prisma";
-import { getSession } from "./auth";
+import { currentAdmin, requireOwner } from "./auth";
+import { can } from "./perms";
 import { daysBetween, freeUnits, isDate, newReference, quote, todayUK } from "./booking";
 import { syncUnit } from "./ical";
 import { capturePayment, getStripe, releasePayment, stripeConfigured } from "./stripe";
 import { saveUploadedImage, UploadError } from "./upload";
 import { sendBookingApproved, sendBookingCancelled, sendBookingDeclined, sendEmail, sendReviewRequest } from "./email";
 
-async function requireAuth() {
-  const s = await getSession();
-  if (!s) redirect("/admin/login");
+/** See lib/actions.ts: hiding a menu link is not security, so check here too. */
+async function requireAuth(perm?: string) {
+  const a = await currentAdmin();
+  if (!a) redirect("/admin/login");
+  if (perm && !can(a, perm)) redirect("/admin?denied=" + encodeURIComponent(perm));
+  return a;
 }
 
 const str = (fd: FormData, k: string) => {
@@ -54,7 +58,7 @@ function back(path: string, params: Record<string, string>): never {
 // ── Rooms: price, guests and how many there are ──────────────────────
 
 export async function saveRoomRatesAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rates");
   const rooms = await prisma.room.findMany({ include: { units: { orderBy: { order: "asc" } } } });
   const today = todayUK();
   const problems: string[] = [];
@@ -107,7 +111,7 @@ export async function saveRoomRatesAction(fd: FormData) {
 // ── Date discounts ────────────────────────────────────────────────────
 
 export async function savePriceRuleAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rates");
   const id = str(fd, "id");
   const start = str(fd, "start");
   const end = str(fd, "end");
@@ -142,7 +146,7 @@ export async function savePriceRuleAction(fd: FormData) {
 }
 
 export async function deletePriceRuleAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rates");
   await prisma.priceRule.delete({ where: { id: str(fd, "id") } }).catch(() => {});
   revalidatePath("/", "layout");
   back("/admin/rates", { saved: "1" });
@@ -151,7 +155,7 @@ export async function deletePriceRuleAction(fd: FormData) {
 // ── Meal plans ────────────────────────────────────────────────────────
 
 export async function saveMealPlanAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("mealPlans");
   const id = str(fd, "id");
   if (!str(fd, "name")) back("/admin/meal-plans", { error: "Give the meal plan a name." });
   const data = {
@@ -172,7 +176,7 @@ export async function saveMealPlanAction(fd: FormData) {
 }
 
 export async function deleteMealPlanAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("mealPlans");
   await prisma.mealPlan.delete({ where: { id: str(fd, "id") } }).catch(() => {});
   back("/admin/meal-plans", { saved: "1" });
 }
@@ -180,7 +184,7 @@ export async function deleteMealPlanAction(fd: FormData) {
 // ── Discount codes ────────────────────────────────────────────────────
 
 export async function savePromoAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("promoCodes");
   const id = str(fd, "id");
   const code = str(fd, "code").toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   if (code.length < 3) back("/admin/promo-codes", { error: "Codes need at least 3 letters or numbers." });
@@ -211,7 +215,7 @@ export async function savePromoAction(fd: FormData) {
 }
 
 export async function deletePromoAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("promoCodes");
   await prisma.promoCode.delete({ where: { id: str(fd, "id") } }).catch(() => {});
   back("/admin/promo-codes", { saved: "1" });
 }
@@ -219,7 +223,7 @@ export async function deletePromoAction(fd: FormData) {
 // ── Channel sync ──────────────────────────────────────────────────────
 
 export async function saveUnitSyncAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("channelSync");
   const id = str(fd, "id");
   const url = str(fd, "icalImportUrl");
   if (url && !/^https?:\/\//i.test(url)) {
@@ -235,7 +239,7 @@ export async function saveUnitSyncAction(fd: FormData) {
 }
 
 export async function syncAllNowAction() {
-  await requireAuth();
+  await requireAuth("channelSync");
   const units = await prisma.roomUnit.findMany({ where: { icalImportUrl: { not: "" } }, select: { id: true } });
   await Promise.all(units.map((u) => syncUnit(u.id)));
   back("/admin/channel-sync", { synced: String(units.length) });
@@ -244,7 +248,7 @@ export async function syncAllNowAction() {
 // ── Manual blocks ─────────────────────────────────────────────────────
 
 export async function addBlockAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("calendar");
   const unitId = str(fd, "unitId");
   const start = str(fd, "start");
   const end = str(fd, "end");
@@ -259,7 +263,7 @@ export async function addBlockAction(fd: FormData) {
 }
 
 export async function deleteBlockAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("calendar");
   await prisma.calendarBlock.deleteMany({ where: { id: str(fd, "id"), source: "manual" } });
   back("/admin/calendar", { from: str(fd, "from") || todayUK(), saved: "1" });
 }
@@ -268,7 +272,7 @@ export async function deleteBlockAction(fd: FormData) {
 
 /** A booking taken by phone or at the desk. Blocks the room like any other. */
 export async function createPhoneBookingAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookings");
   const roomId = str(fd, "roomId");
   const checkIn = str(fd, "checkIn");
   const checkOut = str(fd, "checkOut");
@@ -319,7 +323,7 @@ export async function createPhoneBookingAction(fd: FormData) {
 }
 
 export async function cancelBookingAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookings");
   const id = str(fd, "id");
   const booking = await prisma.booking.findUnique({ where: { id } });
   if (!booking) back("/admin/bookings", {});
@@ -352,7 +356,7 @@ export async function cancelBookingAction(fd: FormData) {
 
 // ── Which booking system the website uses ─────────────────────────────
 export async function saveBookingModeAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookingSystem");
   const mode = ["innroad", "builtin", "phone"].includes(str(fd, "bookingMode"))
     ? str(fd, "bookingMode") : "phone";
   // Accept "paddocks.innroad.com" as well as a full address.
@@ -375,7 +379,7 @@ export async function saveBookingModeAction(fd: FormData) {
 
 /** Confirm a booking and take the money that was held on the guest's card. */
 export async function approveBookingAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookings");
   const id = str(fd, "id");
   const booking = await prisma.booking.findUnique({ where: { id } });
   if (!booking) back("/admin/bookings", {});
@@ -405,7 +409,7 @@ export async function approveBookingAction(fd: FormData) {
 
 /** Turn a booking down and release the hold on the guest's card. */
 export async function declineBookingAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookings");
   const id = str(fd, "id");
   const booking = await prisma.booking.findUnique({ where: { id } });
   if (!booking) back("/admin/bookings", {});
@@ -426,7 +430,7 @@ export async function declineBookingAction(fd: FormData) {
 
 /** Send one guest their review request by hand. */
 export async function sendReviewNowAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("reviewEmails");
   const id = str(fd, "id");
   const ok = await sendReviewRequest(id);
   back(`/admin/bookings/${id}`, ok ? { reviewsent: "1" } : { error: "That email could not be sent. Check the email settings and that a Google review link is set." });
@@ -434,7 +438,7 @@ export async function sendReviewNowAction(fd: FormData) {
 
 // ── Booking rules: open or closed, approval, times, terms ─────────────
 export async function saveBookingRulesAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("bookingRules");
   await prisma.siteSettings.update({
     where: { id: 1 },
     data: {
@@ -453,7 +457,7 @@ export async function saveBookingRulesAction(fd: FormData) {
 
 // ── Review emails ─────────────────────────────────────────────────────
 export async function saveReviewEmailAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("reviewEmails");
   const url = str(fd, "googleReviewUrl");
   if (url && !/^https?:\/\//i.test(url)) {
     back("/admin/review-emails", { error: "The review link must start with https://" });
@@ -478,7 +482,7 @@ export async function saveReviewEmailAction(fd: FormData) {
 
 /** Send one test email to the hotel's own address. */
 export async function sendTestEmailAction() {
-  await requireAuth();
+  await requireAuth("reviewEmails");
   const s = await prisma.siteSettings.findUnique({ where: { id: 1 } });
   const ok = await sendEmail({
     to: s?.email || "",
@@ -494,7 +498,7 @@ export async function sendTestEmailAction() {
 
 // ── Room pictures ─────────────────────────────────────────────────────
 export async function addRoomImageAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rooms");
   const roomId = str(fd, "roomId");
   const room = await prisma.room.findUnique({ where: { id: roomId } });
   if (!room) back("/admin/rooms", {});
@@ -511,7 +515,7 @@ export async function addRoomImageAction(fd: FormData) {
 }
 
 export async function deleteRoomImageAction(fd: FormData) {
-  await requireAuth();
+  await requireAuth("rooms");
   const id = str(fd, "id");
   const img = await prisma.roomImage.findUnique({ where: { id } });
   await prisma.roomImage.delete({ where: { id } }).catch(() => {});
@@ -521,7 +525,7 @@ export async function deleteRoomImageAction(fd: FormData) {
 
 // ── Publishing the latest version of the site ─────────────────────────
 export async function startDeployAction() {
-  await requireAuth();
+  await requireOwner();
   const { startDeploy } = await import("./deploy");
   const result = await startDeploy("the admin panel");
   back("/admin/update", result.started ? { started: "1" } : { error: result.reason ?? "Could not start the update." });

@@ -1,39 +1,18 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { currentAdmin } from "@/lib/auth";
 import { logoutAction } from "@/lib/actions";
 import { prisma } from "@/lib/prisma";
 import { sendDueReviewEmails } from "@/lib/review-emails";
+import { PERM_GROUPS, can, isOwner, permForPath } from "@/lib/perms";
 import Sidebar, { type NavItem } from "@/components/admin/Sidebar";
-import { Icon } from "@/components/admin/icons";
+import { Icon, type IconName } from "@/components/admin/icons";
 
 export const dynamic = "force-dynamic";
 
-const NAV: (NavItem & { builtinOnly?: boolean })[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard" },
-  { href: "/admin/messages", label: "Messages", icon: "messages" },
-  { href: "/admin/chat", label: "Chat", icon: "chat" },
-  { heading: "Bookings" },
-  { href: "/admin/booking-system", label: "Booking System", icon: "toggle" },
-  { href: "/admin/bookings", label: "Bookings", icon: "bookings", builtinOnly: true },
-  { href: "/admin/calendar", label: "Calendar", icon: "calendar", builtinOnly: true },
-  { href: "/admin/rates", label: "Rates & Offers", icon: "tag", builtinOnly: true },
-  { href: "/admin/meal-plans", label: "Meal Plans", icon: "meals", builtinOnly: true },
-  { href: "/admin/promo-codes", label: "Discount Codes", icon: "ticket", builtinOnly: true },
-  { href: "/admin/booking-rules", label: "Booking Rules", icon: "sliders", builtinOnly: true },
-  { href: "/admin/review-emails", label: "Guest Emails", icon: "send", builtinOnly: true },
-  { href: "/admin/marketing", label: "Marketing List", icon: "people", builtinOnly: true },
-  { href: "/admin/channel-sync", label: "Channel Sync", icon: "sync", builtinOnly: true },
-  { heading: "Website" },
-  { href: "/admin/pages", label: "Pages", icon: "page" },
-  { href: "/admin/rooms", label: "Rooms & Prices", icon: "bed" },
-  { href: "/admin/explore", label: "Explore", icon: "map" },
-  { href: "/admin/seo", label: "SEO", icon: "search" },
-  { href: "/admin/settings", label: "Contact & Settings", icon: "cog" },
-];
-
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect("/admin/login");
+  const me = await currentAdmin();
+  if (!me) redirect("/admin/login");
 
   const [unread, newBookings, settings, awaiting] = await Promise.all([
     prisma.message.count({ where: { read: false, archived: false, spam: false } }),
@@ -43,10 +22,30 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ]);
   const builtin = (settings?.bookingMode ?? "builtin") === "builtin";
 
+  // Stop anyone opening a section by typing the URL. One gate, every page.
+  const path = (await headers()).get("x-admin-path") || "";
+  const needed = permForPath(path);
+  if (needed) {
+    const allowed = needed.ownerOnly ? isOwner(me) : can(me, needed.key);
+    if (!allowed) redirect("/admin?denied=" + encodeURIComponent(needed.key));
+  }
+
   // Nudge the review emails along. Never blocks the page or breaks it.
   sendDueReviewEmails().catch(() => {});
 
-  const nav = NAV.filter((n) => !n.builtinOnly || builtin).map(({ builtinOnly, ...n }) => n);
+  // Build the menu from the same list the Team page ticks, so the two can
+  // never drift apart.
+  const nav: NavItem[] = [{ href: "/admin", label: "Dashboard", icon: "dashboard" }];
+  for (const group of PERM_GROUPS) {
+    const visible = group.items.filter((i) => {
+      if (i.builtinOnly && !builtin) return false;
+      return i.ownerOnly ? isOwner(me) : can(me, i.key);
+    });
+    if (visible.length === 0) continue;
+    if (group.key !== "enquiries") nav.push({ heading: group.label });
+    for (const i of visible) nav.push({ href: i.href, label: i.label, icon: i.icon as IconName });
+  }
+
   const badges: Record<string, number> = {
     "/admin/messages": unread,
     "/admin/bookings": awaiting || newBookings,
@@ -65,6 +64,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         <div className="px-3 py-3 border-t border-white/10 space-y-0.5">
+          <div className="px-3 pb-2">
+            <p className="text-[13px] text-white/80 truncate">{me.name || me.email}</p>
+            <p className="text-[11px] text-white/40">{isOwner(me) ? "Owner" : "Team member"}</p>
+          </div>
           <a href="/" target="_blank" rel="noopener"
             className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/70 hover:bg-white/[0.07] hover:text-white">
             <Icon.external className="w-[18px] h-[18px] flex-none text-white/45" />
