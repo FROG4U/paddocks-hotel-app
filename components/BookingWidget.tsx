@@ -240,22 +240,41 @@ export default function BookingWidget({
         <h2 className="caption-title mb-3">1. Choose your room</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 mb-10">
           {rooms.map((r) => (
-            <button key={r.slug} type="button" onClick={() => pickRoom(r.slug)}
-              className={`text-left rounded-lg overflow-hidden border-2 transition bg-white
-                flex sm:block items-center ${
+            // The card picks the room; the link opens its page. They have to be
+            // separate controls, so the card is no longer a button in itself.
+            <div key={r.slug}
+              className={`rounded-lg overflow-hidden border-2 transition bg-white ${
                 r.slug === roomSlug ? "border-navy shadow-md" : "border-black/10 hover:border-gold"}`}>
-              {/* A small thumbnail on phones, a full photo on wider screens */}
-              <div className="relative w-24 h-20 flex-none sm:w-auto sm:h-auto sm:aspect-[16/10] bg-cream">
-                {r.image && <Image src={r.image} alt={r.name} fill className="object-cover" sizes="(max-width:640px) 96px, 300px" />}
+              <button type="button" onClick={() => pickRoom(r.slug)}
+                aria-pressed={r.slug === roomSlug}
+                className="w-full text-left flex sm:block items-center">
+                {/* A small thumbnail on phones, a full photo on wider screens */}
+                <div className="relative w-24 h-20 flex-none sm:w-auto sm:h-auto sm:aspect-[16/10] bg-cream">
+                  {r.image && <Image src={r.image} alt={r.name} fill className="object-cover" sizes="(max-width:640px) 96px, 300px" />}
+                </div>
+                <div className="px-4 pt-3 pb-1.5">
+                  <p className="font-display text-navy uppercase">{r.name}</p>
+                  <p className="text-sm text-ink/60">
+                    From {money(r.basePrice)} a night · sleeps {r.maxGuests}
+                    {r.bedType ? ` · ${r.bedType}` : ""}
+                  </p>
+                </div>
+              </button>
+
+              <div className="px-4 pb-3">
+                <a href={`/rooms/${r.slug}`} target="_blank" rel="noopener"
+                  aria-label={`View the ${r.name} page, opens in a new tab`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide
+                             text-navy/70 hover:text-navy underline underline-offset-2 decoration-gold/60">
+                  View room
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+                    strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3" aria-hidden="true">
+                    <path d="M14 4h6v6" /><path d="m20 4-9 9" />
+                    <path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10" />
+                  </svg>
+                </a>
               </div>
-              <div className="px-4 py-3">
-                <p className="font-display text-navy uppercase">{r.name}</p>
-                <p className="text-sm text-ink/60">
-                  From {money(r.basePrice)} a night · sleeps {r.maxGuests}
-                  {r.bedType ? ` · ${r.bedType}` : ""}
-                </p>
-              </div>
-            </button>
+            </div>
           ))}
         </div>
 
