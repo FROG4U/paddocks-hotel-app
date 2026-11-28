@@ -14,6 +14,34 @@ import { scoreMessage } from "./spam";
  * Nothing is deleted here. Emptying the Spam folder is always a deliberate
  * press by a person.
  */
+/**
+ * The same address writing in under a string of different names.
+ *
+ * This is what the hotel's actual spam looks like: one sender, a new made up
+ * name every time. No real guest does it, and it catches pitches that are
+ * otherwise politely worded and carry no link at all.
+ */
+export async function repeatSenderReason(email: string, name: string) {
+  const addr = (email || "").trim().toLowerCase();
+  if (!addr) return "";
+
+  const others = await prisma.message.findMany({
+    where: { email: { equals: addr } },
+    select: { name: true },
+    take: 60,
+  });
+
+  const names = new Set(
+    others.map((o) => (o.name || "").trim().toLowerCase()).filter(Boolean),
+  );
+  names.add((name || "").trim().toLowerCase());
+  names.delete("");
+
+  return names.size >= 3
+    ? `one address writing under ${names.size} different names`
+    : "";
+}
+
 export async function sweepUnscored() {
   const pending = await prisma.message.findMany({
     where: { scoredAt: null },
@@ -27,13 +55,17 @@ export async function sweepUnscored() {
 
   for (const m of pending) {
     const verdict = scoreMessage(m);
+    const repeat = verdict.spam ? "" : await repeatSenderReason(m.email, m.name);
+    const spam = verdict.spam || !!repeat;
+    const reason = [verdict.reason, repeat].filter(Boolean).join(", ");
+
     await prisma.message.update({
       where: { id: m.id },
-      data: verdict.spam
-        ? { spam: true, read: true, spamReason: verdict.reason, scoredAt: now }
+      data: spam
+        ? { spam: true, read: true, spamReason: reason, scoredAt: now }
         : { scoredAt: now },
     });
-    if (verdict.spam) filed++;
+    if (spam) filed++;
   }
   return filed;
 }

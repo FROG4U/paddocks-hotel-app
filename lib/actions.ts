@@ -400,18 +400,23 @@ export async function sendMessageAction(
   // and the hotel is not emailed about them. Nothing is lost: they can be read
   // and put back with one press.
   const { scoreMessage } = await import("./spam");
+  const { repeatSenderReason } = await import("./spam-sweep");
   const verdict = scoreMessage({ name, email, phone, subject, body });
+  const repeat = verdict.spam ? "" : await repeatSenderReason(email, name);
+  const isSpam = verdict.spam || !!repeat;
+  const spamReason = [verdict.reason, repeat].filter(Boolean).join(", ");
 
   const created = await prisma.message.create({
     data: {
       name, email, phone, subject, body,
       source: "contact",
-      spam: verdict.spam,
-      spamReason: verdict.reason,
+      spam: isSpam,
+      spamReason,
+      scoredAt: new Date(),
     },
   });
 
-  if (verdict.spam) return { ok: true, error: "" };
+  if (isSpam) return { ok: true, error: "" };
 
   const { notifyNewMessage } = await import("./email");
   notifyNewMessage(created.id).catch(() => {});
