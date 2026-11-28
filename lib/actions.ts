@@ -430,6 +430,8 @@ export async function sendMessageAction(
 
   const { notifyNewMessage } = await import("./email");
   notifyNewMessage(created.id).catch(() => {});
+  const { pushNewEnquiry } = await import("./push");
+  pushNewEnquiry(created.id).catch(() => {});
   return { ok: true, error: "" };
 }
 

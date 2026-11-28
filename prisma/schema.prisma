@@ -24,6 +24,26 @@ model Admin {
   lastLoginAt  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  devices PushDevice[]
+}
+
+// ── A phone or computer that has asked for notifications ──
+// One row per device per person, so the alerts follow what that person is
+// allowed to see. Removing someone takes their devices with them.
+model PushDevice {
+  id        String   @id @default(cuid())
+  adminId   String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  label     String   @default("")
+  createdAt DateTime @default(now())
+  lastSentAt DateTime?
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
 }
 
 // ── Team invitations: a one-time link that lets someone set their own password ──

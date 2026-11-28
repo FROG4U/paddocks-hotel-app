@@ -7,8 +7,22 @@ import { sendDueReviewEmails } from "@/lib/review-emails";
 import { PERM_GROUPS, can, isOwner, permForPath } from "@/lib/perms";
 import Sidebar, { type NavItem } from "@/components/admin/Sidebar";
 import { Icon, type IconName } from "@/components/admin/icons";
+import ServiceWorkerRegister from "@/components/admin/ServiceWorkerRegister";
 
 export const dynamic = "force-dynamic";
+
+// The admin panel is the part that gets added to a phone's Home Screen, so
+// the manifest is advertised here and not on the public pages.
+export const metadata = {
+  title: "The Paddocks Hotel - Admin",
+  manifest: "/manifest.webmanifest",
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Paddocks", statusBarStyle: "black-translucent" as const },
+  icons: {
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await currentAdmin();
@@ -53,6 +67,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#faf7f2]">
+      <ServiceWorkerRegister />
       <aside className="md:w-64 md:min-h-screen bg-navy text-white flex flex-col flex-shrink-0">
         <div className="px-5 py-5 border-b border-white/10">
           <p className="font-display text-[19px] leading-tight tracking-wide">The Paddocks</p>

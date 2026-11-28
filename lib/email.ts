@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
 import { GRANTABLE, parsePerms } from "./perms";
+import { loadSecrets } from "./secrets";
 import { formatDate, money } from "./booking";
 
 /**
@@ -27,6 +28,7 @@ import { formatDate, money } from "./booking";
 export type EmailProvider = "resend" | "smtp" | null;
 
 export function emailProvider(): EmailProvider {
+  loadSecrets();
   if (process.env.RESEND_API_KEY) return "resend";
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD) return "smtp";
   return null;

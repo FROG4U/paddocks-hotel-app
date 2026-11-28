@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { confirmFromSession, getStripe, stripeConfigured } from "@/lib/stripe";
 import { notifyHotel, sendBookingReceived } from "@/lib/email";
+import { pushNewBooking } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     if (booking && !booking.guestEmailsSent.includes("received")) {
       await sendBookingReceived(booking.id);
       await notifyHotel(booking.id);
+      await pushNewBooking(booking.id).catch(() => {});
     }
   }
 

@@ -62,6 +62,8 @@ export async function POST(req: NextRequest) {
     if (!verdict.spam) {
       const { notifyNewMessage } = await import("@/lib/email");
       notifyNewMessage(asked.id).catch(() => {});
+      const { pushNewEnquiry } = await import("@/lib/push");
+      pushNewEnquiry(asked.id).catch(() => {});
     }
     return NextResponse.json({
       reply: `Thank you, I have passed that to the team. For anything urgent please call ${s.phone} or email ${s.email}.`,

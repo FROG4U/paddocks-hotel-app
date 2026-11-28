@@ -4,6 +4,7 @@ import { HOLD_MINUTES, formatDate, newReference, quote } from "@/lib/booking";
 import { syncStale } from "@/lib/ical";
 import { getStripe, stripeConfigured } from "@/lib/stripe";
 import { notifyHotel, sendBookingReceived } from "@/lib/email";
+import { pushNewBooking } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -154,6 +155,7 @@ export async function POST(req: NextRequest) {
     // Free stay: nothing to authorise, so tell everyone straight away.
     sendBookingReceived(booking.id).catch(() => {});
     notifyHotel(booking.id).catch(() => {});
+    pushNewBooking(booking.id).catch(() => {});
     return NextResponse.json({ url: `${origin}/book/confirmed?ref=${booking.reference}` });
   }
 

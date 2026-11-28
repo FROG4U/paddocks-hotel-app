@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Icon, type IconName } from "@/components/admin/icons";
 import { currentAdmin } from "@/lib/auth";
 import { ALL_ITEMS, can, isOwner, permForPath } from "@/lib/perms";
+import PushSetup from "@/components/admin/PushSetup";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,8 @@ export default async function Dashboard({
       <p className="text-ink/55 mt-1 mb-7">
         Manage <strong className="text-ink/75 font-medium">{s.siteName}</strong>. Changes go live instantly.
       </p>
+
+      <PushSetup />
 
       {denied && (
         <div className="mb-7 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
