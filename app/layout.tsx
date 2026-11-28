@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   title: "The Paddocks Hotel - Ross-on-Wye",
   description:
     "The Paddocks Hotel & Indian Restaurant in the heart of Ross-on-Wye. Rooms, weddings, celebrations, dining and more.",
-  icons: { icon: "/brand/logo.png" },
+  icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
 };
 
 export default function RootLayout({
