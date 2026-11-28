@@ -43,8 +43,18 @@ export default async function EditRoom({ params, searchParams }: {
 
         <Card title="Description & price">
           <TextArea label="Description" name="description" defaultValue={room?.description} rows={5} />
-          <Text label="Price" name="price" defaultValue={room?.price} placeholder="e.g. From £95 / night" />
-          <Toggle label="Show the price on the website" name="showPrice" defaultChecked={room?.showPrice ?? false} />
+          <div className="rounded-md bg-cream/70 px-4 py-3 text-sm text-ink/70">
+            <p className="font-medium text-navy mb-0.5">
+              Price: {room?.bookable && room.basePrice > 0
+                ? `£${(room.basePrice / 100).toFixed(0)} a night`
+                : "not set"}
+            </p>
+            <p className="text-xs">
+              Prices and how many of each room you have are set in one place, under{" "}
+              <a href="/admin/rates" className="underline text-navy">Rates &amp; Offers</a>,
+              so the website and the booking page always agree.
+            </p>
+          </div>
         </Card>
 
         <Card title="Booking terms for this room">

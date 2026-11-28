@@ -29,7 +29,11 @@ export default async function RoomsList({ searchParams }: { searchParams: Promis
               </div>
               <div className="flex-1">
                 <p className="font-medium text-navy">{r.name}</p>
-                <p className="text-xs text-ink/50">{r.showPrice && r.price ? r.price : "No price shown"}</p>
+                <p className="text-xs text-ink/50">
+                  {r.bookable && r.basePrice > 0
+                    ? `£${(r.basePrice / 100).toFixed(0)} a night`
+                    : "No price set"}
+                </p>
               </div>
               <span className="text-ink/40 text-sm">Edit →</span>
             </Link>

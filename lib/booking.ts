@@ -306,3 +306,14 @@ export async function expireStaleHolds() {
     data: { status: "expired" },
   });
 }
+
+
+/**
+ * The price to show a guest on a room page, taken from the one the booking
+ * system charges. There is deliberately no second place to type a price:
+ * the hotel sets it once, under Rates & Offers, and the website follows.
+ */
+export function nightlyFrom(room: { bookable: boolean; basePrice: number }) {
+  if (!room.bookable || room.basePrice <= 0) return "";
+  return `From ${money(room.basePrice)} per night`;
+}

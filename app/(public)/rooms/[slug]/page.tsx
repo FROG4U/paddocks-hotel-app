@@ -4,7 +4,7 @@ import Hero from "@/components/Hero";
 import { getRoom, getSettings } from "@/lib/data";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { money } from "@/lib/booking";
+import { money, nightlyFrom } from "@/lib/booking";
 import { breadcrumbJsonLd, JsonLd, pageMetadata, roomJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +52,8 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
       />
       <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
-          {room.showPrice && room.price && (
-            <p className="text-2xl font-display text-gold mb-6">{room.price}</p>
+          {nightlyFrom(room) && (
+            <p className="text-2xl font-display text-gold mb-6">{nightlyFrom(room)}</p>
           )}
           <div className="prose-body text-lg text-ink/80 leading-relaxed">
             {(room.description || room.shortDesc)

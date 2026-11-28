@@ -28,7 +28,38 @@ export default async function RatesPage({ searchParams }:
   return (
     <div>
       <h1 className="font-display text-3xl text-navy mb-1">Rates &amp; Discounts</h1>
-      <p className="text-ink/60 mb-6">Room prices, how many of each room you have, and discounts on chosen dates.</p>
+      <p className="text-ink/60 mb-4">Room prices, how many of each room you have, and discounts on chosen dates.</p>
+
+      <details className="mb-6 bg-white border border-black/10 rounded-xl overflow-hidden">
+        <summary className="px-5 py-3 cursor-pointer text-sm font-medium text-navy hover:bg-cream/60 list-none">
+          How a guest&rsquo;s price is worked out
+        </summary>
+        <div className="px-5 pb-5 pt-1 text-sm text-ink/70 space-y-2 border-t border-black/5">
+          <p>
+            <strong>1. The room price, below.</strong> This is the price a night, and it is the only
+            place a price is typed in. The room&rsquo;s own page on the website shows the same figure,
+            so the two can never disagree.
+          </p>
+          <p>
+            <strong>2. A date discount, below.</strong> Takes money off on chosen nights, for example
+            20% off midweek in January. The guest sees it automatically, with no code to remember.
+            Tick &ldquo;show on the website&rdquo; and it is also advertised above the rooms on the
+            booking page.
+          </p>
+          <p>
+            <strong>3. A meal plan</strong> (<a href="/admin/meal-plans" className="underline text-navy">Meal Plans</a>),
+            if the guest chooses one. Added per person, per night, on top of the room.
+          </p>
+          <p>
+            <strong>4. A discount code</strong> (<a href="/admin/promo-codes" className="underline text-navy">Discount Codes</a>),
+            if the guest types one in. Comes off the whole stay, meals included.
+          </p>
+          <p className="text-ink/50">
+            Discounts never stack. If two date discounts cover the same night the guest gets the
+            better of the two, and a code applies on top of that once.
+          </p>
+        </div>
+      </details>
       <SavedBanner show={saved === "1"} text="Saved - live on the booking page now." />
       <ErrorBanner message={error} />
 

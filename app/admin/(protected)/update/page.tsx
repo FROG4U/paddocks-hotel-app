@@ -23,8 +23,9 @@ export default async function UpdatePage({ searchParams }:
     <div>
       <h1 className="font-display text-3xl text-navy mb-1">Update the Website</h1>
       <p className="text-ink/60 mb-6">
-        Publishes the latest changes. The site keeps running throughout, and is only
-        swapped over once the new version has been built successfully.
+        You should not need this page. New work now publishes itself within a few minutes
+        of being finished, and the site is only swapped over once the new version has
+        built successfully, so a bad build can never take it down.
       </p>
       <SavedBanner show={started === "1"} text="Update started. It takes a couple of minutes. Refresh this page to follow along." />
       <ErrorBanner message={error} />
