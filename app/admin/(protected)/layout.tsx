@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session) redirect("/admin/login");
 
   const [unread, newBookings, settings] = await Promise.all([
-    prisma.message.count({ where: { read: false, archived: false } }),
+    prisma.message.count({ where: { read: false, archived: false, spam: false } }),
     prisma.booking.count({ where: { status: "confirmed", createdAt: { gt: new Date(Date.now() - 48 * 3600000) } } }),
     prisma.siteSettings.findUnique({ where: { id: 1 }, select: { bookingMode: true } }),
   ]);

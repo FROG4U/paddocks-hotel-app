@@ -393,15 +393,26 @@ export async function sendMessageAction(
     return { ok: false, error: "That message is too long. Please keep it under 5000 characters." };
   }
 
+  const subject = str(fd, "subject").trim() || "Enquiry";
+  const phone = str(fd, "phone").trim();
+
+  // Marketing and scam messages get filed under Spam rather than thrown away,
+  // and the hotel is not emailed about them. Nothing is lost: they can be read
+  // and put back with one press.
+  const { scoreMessage } = await import("./spam");
+  const verdict = scoreMessage({ name, email, phone, subject, body });
+
   const created = await prisma.message.create({
     data: {
-      name, email,
-      phone: str(fd, "phone").trim(),
-      subject: str(fd, "subject").trim() || "Enquiry",
-      body,
+      name, email, phone, subject, body,
       source: "contact",
+      spam: verdict.spam,
+      spamReason: verdict.reason,
     },
   });
+
+  if (verdict.spam) return { ok: true, error: "" };
+
   const { notifyNewMessage } = await import("./email");
   notifyNewMessage(created.id).catch(() => {});
   return { ok: true, error: "" };
@@ -415,12 +426,31 @@ export async function markMessageAction(fd: FormData) {
   if (!id) redirect("/admin/messages");
 
   if (action === "delete") await prisma.message.delete({ where: { id } }).catch(() => {});
+  else if (action === "spam") await prisma.message.update({ where: { id }, data: { spam: true, read: true } });
+  else if (action === "notspam") await prisma.message.update({ where: { id }, data: { spam: false, spamReason: "", read: false } });
   else if (action === "archive") await prisma.message.update({ where: { id }, data: { archived: true, read: true } });
   else if (action === "restore") await prisma.message.update({ where: { id }, data: { archived: false } });
   else if (action === "unread") await prisma.message.update({ where: { id }, data: { read: false } });
   else await prisma.message.update({ where: { id }, data: { read: true } });
 
   redirect(str(fd, "back") || "/admin/messages");
+}
+
+/** Empty the spam folder. Only ever touches what is filed as spam. */
+export async function emptySpamAction() {
+  await requireAuth();
+  await prisma.message.deleteMany({ where: { spam: true } });
+  redirect("/admin/messages?show=spam&emptied=1");
+}
+
+/** Mark everything in the inbox as read, for when it has got away from you. */
+export async function readAllMessagesAction() {
+  await requireAuth();
+  await prisma.message.updateMany({
+    where: { read: false, archived: false, spam: false },
+    data: { read: true },
+  });
+  redirect("/admin/messages");
 }
 
 export async function deleteConversationAction(fd: FormData) {

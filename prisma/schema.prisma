@@ -228,7 +228,12 @@ model Message {
   source    String   @default("contact") // "contact" | "chat"
   read      Boolean  @default(false)
   archived  Boolean  @default(false)
+  spam      Boolean  @default(false)
+  spamReason String  @default("")
+  scoredAt  DateTime?   // when the spam check last looked at it
   createdAt DateTime @default(now())
+
+  @@index([spam, archived, createdAt])
 }
 
 // ── Chat widget conversations ──

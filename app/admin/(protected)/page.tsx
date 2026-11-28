@@ -10,7 +10,7 @@ export default async function Dashboard() {
     getRooms(),
     prisma.page.count(),
     prisma.exploreItem.count(),
-    prisma.message.count({ where: { read: false, archived: false } }),
+    prisma.message.count({ where: { read: false, archived: false, spam: false } }),
     prisma.chatConversation.count(),
     getSettings(),
   ]);
