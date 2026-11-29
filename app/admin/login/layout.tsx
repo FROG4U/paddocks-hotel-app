@@ -1,5 +1,12 @@
 // The sign-in page is where someone lands the first time they add the admin
-// panel to their phone, so it has to advertise the manifest too.
+// panel to their phone, and what the installed app shows when the session has
+// run out, so it has to carry the manifest and the phone chrome too.
+export const viewport = {
+  themeColor: "#0a416c",
+  viewportFit: "cover" as const,
+  initialScale: 1,
+};
+
 export const metadata = {
   title: "Sign in - The Paddocks Hotel",
   manifest: "/manifest.webmanifest",
