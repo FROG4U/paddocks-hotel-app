@@ -74,7 +74,7 @@ export default async function MessagesPage({ searchParams }:
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-        <h1 className="font-display text-3xl text-navy">Messages</h1>
+        <h1 className="font-display text-[26px] sm:text-3xl text-navy">Messages</h1>
         <nav className="text-sm flex gap-1">
           <Tab href="/admin/messages" on={view === "inbox"} label="Inbox" count={unread} highlight />
           <Tab href="/admin/messages?show=spam" on={view === "spam"} label="Spam" count={spamCount} />

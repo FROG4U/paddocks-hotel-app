@@ -69,7 +69,7 @@ export default async function Dashboard({
 
   return (
     <div>
-      <h1 className="font-display text-[32px] leading-tight text-navy">
+      <h1 className="font-display text-[26px] sm:text-[32px] leading-tight text-navy">
         Welcome back{me?.name ? `, ${me.name.split(" ")[0]}` : ""}
       </h1>
       <p className="text-ink/55 mt-1 mb-7">

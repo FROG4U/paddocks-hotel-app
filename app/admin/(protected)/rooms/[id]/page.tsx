@@ -23,7 +23,7 @@ export default async function EditRoom({ params, searchParams }: {
   return (
     <div>
       <Link href="/admin/rooms" className="text-sm text-ink/50 hover:text-navy">← All rooms</Link>
-      <h1 className="font-display text-3xl text-navy mt-2 mb-6">{isNew ? "Add a room" : room!.name}</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mt-2 mb-6">{isNew ? "Add a room" : room!.name}</h1>
 
       <ErrorBanner message={error} />
 

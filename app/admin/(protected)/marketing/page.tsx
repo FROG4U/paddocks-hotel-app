@@ -28,7 +28,7 @@ export default async function MarketingPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Marketing List</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Marketing List</h1>
       <p className="text-ink/60 mb-6">
         Guests who ticked the box to hear about offers when they booked. Only people who chose to
         be here are listed.

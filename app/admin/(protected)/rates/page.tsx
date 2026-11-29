@@ -27,7 +27,7 @@ export default async function RatesPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Rates &amp; Discounts</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Rates &amp; Discounts</h1>
       <p className="text-ink/60 mb-4">Room prices, how many of each room you have, and discounts on chosen dates.</p>
 
       <details className="mb-6 bg-white border border-black/10 rounded-xl overflow-hidden">

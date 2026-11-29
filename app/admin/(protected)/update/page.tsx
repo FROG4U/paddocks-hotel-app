@@ -21,7 +21,7 @@ export default async function UpdatePage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Update the Website</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Update the Website</h1>
       <p className="text-ink/60 mb-6">
         You should not need this page. New work now publishes itself within a few minutes
         of being finished, and the site is only swapped over once the new version has

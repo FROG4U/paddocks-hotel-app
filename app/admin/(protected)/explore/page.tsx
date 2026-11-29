@@ -13,7 +13,7 @@ export default async function ExploreList({ searchParams }: { searchParams: Prom
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-display text-3xl text-navy">Explore</h1>
+        <h1 className="font-display text-[26px] sm:text-3xl text-navy">Explore</h1>
         <Link href="/admin/explore/new" className="bg-navy text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-navy/90">
           + Add card
         </Link>

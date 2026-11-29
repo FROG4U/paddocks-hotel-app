@@ -13,7 +13,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-6">Contact & Settings</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-6">Contact & Settings</h1>
       <SavedBanner show={saved === "1"} />
       <ErrorBanner message={error} />
 

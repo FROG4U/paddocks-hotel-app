@@ -8,11 +8,25 @@ import { PERM_GROUPS, can, isOwner, permForPath } from "@/lib/perms";
 import Sidebar, { type NavItem } from "@/components/admin/Sidebar";
 import { Icon, type IconName } from "@/components/admin/icons";
 import ServiceWorkerRegister from "@/components/admin/ServiceWorkerRegister";
+import MobileShell from "@/components/admin/MobileShell";
 
 export const dynamic = "force-dynamic";
 
 // The admin panel is the part that gets added to a phone's Home Screen, so
 // the manifest is advertised here and not on the public pages.
+export const viewport = {
+  // Tints the phone's status bar to match the title bar, so the installed
+  // app does not show a white strip above it.
+  themeColor: "#0a416c",
+  // Lets the bars run under the notch and the home indicator; the padding
+  // for those is in MobileShell.
+  viewportFit: "cover" as const,
+  initialScale: 1,
+  // Zoom is left alone on purpose. Every field is already 16px, so iOS has
+  // no reason to zoom when one is tapped, and blocking it would only stop
+  // someone pinching in to read something.
+};
+
 export const metadata = {
   title: "The Paddocks Hotel - Admin",
   manifest: "/manifest.webmanifest",
@@ -68,7 +82,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#faf7f2]">
       <ServiceWorkerRegister />
-      <aside className="md:w-64 md:min-h-screen bg-navy text-white flex flex-col flex-shrink-0">
+
+      {/* Phones get a title bar, a drawer and a bottom bar instead. */}
+      <MobileShell nav={nav} badges={badges} name={me.name || me.email}
+        role={isOwner(me) ? "Owner" : "Team member"} />
+
+      <aside className="hidden md:flex md:w-64 md:min-h-screen bg-navy text-white flex-col flex-shrink-0">
         <div className="px-5 py-5 border-b border-white/10">
           <p className="font-display text-[19px] leading-tight tracking-wide">The Paddocks</p>
           <p className="text-[11px] uppercase tracking-[0.14em] text-gold/80 mt-0.5">Admin panel</p>
@@ -102,7 +121,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
 
-      <main className="flex-1 px-5 py-6 sm:px-10 sm:py-9 min-w-0">
+      {/* pb-24 keeps the bottom bar from sitting on top of the last control. */}
+      <main className="flex-1 px-4 py-5 sm:px-10 sm:py-9 pb-24 md:pb-9 min-w-0">
         <div className="max-w-5xl">{children}</div>
       </main>
     </div>

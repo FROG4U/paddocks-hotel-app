@@ -18,7 +18,7 @@ export default async function EditExplore({ params, searchParams }: {
   return (
     <div>
       <Link href="/admin/explore" className="text-sm text-ink/50 hover:text-navy">&larr; All Explore cards</Link>
-      <h1 className="font-display text-3xl text-navy mt-2 mb-6">{isNew ? "Add a card" : item!.title}</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mt-2 mb-6">{isNew ? "Add a card" : item!.title}</h1>
 
       <ErrorBanner message={error} />
 

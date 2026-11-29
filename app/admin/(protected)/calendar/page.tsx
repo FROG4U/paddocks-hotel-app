@@ -69,7 +69,7 @@ export default async function CalendarPage({ searchParams }:
 
   return (
     <div className="max-w-none">
-      <h1 className="font-display text-3xl text-navy mb-1">Calendar</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Calendar</h1>
       <p className="text-ink/60 mb-6">Every room, four weeks at a time. Click a booking to open it.</p>
       <SavedBanner show={sp.saved === "1"} text="Calendar updated." />
       <ErrorBanner message={sp.error} />

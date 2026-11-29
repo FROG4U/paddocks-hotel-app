@@ -11,7 +11,7 @@ export default async function RoomsList({ searchParams }: { searchParams: Promis
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-display text-3xl text-navy">Rooms & Prices</h1>
+        <h1 className="font-display text-[26px] sm:text-3xl text-navy">Rooms & Prices</h1>
         <Link href="/admin/rooms/new" className="bg-navy text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-navy/90">
           + Add room
         </Link>

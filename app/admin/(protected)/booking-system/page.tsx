@@ -14,7 +14,7 @@ export default async function BookingSystemPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Booking System</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Booking System</h1>
       <p className="text-ink/60 mb-6">
         Where room bookings are taken. Only one system can be in use at a time, so the same room
         can never be sold twice.

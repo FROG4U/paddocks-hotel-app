@@ -37,7 +37,7 @@ export default async function ChannelSyncPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Channel Sync</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Channel Sync</h1>
       <p className="text-ink/60 mb-6">
         Keeps this website and your other booking platforms in step, so a room sold in one place cannot be sold again in another.
       </p>

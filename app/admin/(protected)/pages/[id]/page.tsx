@@ -22,7 +22,7 @@ export default async function EditPage({
   return (
     <div>
       <Link href="/admin/pages" className="text-sm text-ink/50 hover:text-navy">← All pages</Link>
-      <h1 className="font-display text-3xl text-navy mt-2 mb-6">{page.title}</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mt-2 mb-6">{page.title}</h1>
       <SavedBanner show={saved === "1"} />
       <ErrorBanner message={error} />
 

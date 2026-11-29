@@ -34,7 +34,7 @@ export default async function TeamPage({
 
   return (
     <>
-      <h1 className="font-display text-3xl text-navy mb-1">Team</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Team</h1>
       <p className="text-ink/60 mb-6">
         Invite the people who help run the hotel and tick only the parts of the admin panel they need.
         Changes apply the moment you save, even if they are already signed in.

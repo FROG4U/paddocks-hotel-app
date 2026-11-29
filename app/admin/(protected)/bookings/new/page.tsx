@@ -19,7 +19,7 @@ export default async function NewPhoneBooking({ searchParams }: { searchParams: 
   return (
     <div>
       <Link href="/admin/bookings" className="text-sm text-ink/50 hover:text-navy">&larr; All bookings</Link>
-      <h1 className="font-display text-3xl text-navy mt-2 mb-1">Phone booking</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mt-2 mb-1">Phone booking</h1>
       <p className="text-ink/60 mb-6">
         For bookings taken by phone or at reception. The room is blocked on the website and on connected calendars straight away.
         Payment is taken however you normally do.

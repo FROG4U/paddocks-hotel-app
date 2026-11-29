@@ -74,7 +74,7 @@ export default async function SeoPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">SEO</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">SEO</h1>
       <p className="text-ink/60 mb-6">
         How each page looks to Google, and a free writer that fixes the bits that need work.
       </p>

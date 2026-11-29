@@ -16,7 +16,7 @@ export default async function MealPlansPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Meal Plans &amp; Offers</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Meal Plans &amp; Offers</h1>
       <p className="text-ink/60 mb-6">
         Packages guests can add when they book, such as Bed &amp; Breakfast or Dinner, Bed &amp; Breakfast.
         Priced per person, per night. &ldquo;Room only&rdquo; is always offered as well.

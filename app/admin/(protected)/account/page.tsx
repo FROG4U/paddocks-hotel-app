@@ -21,7 +21,7 @@ export default async function AccountPage({
 
   return (
     <>
-      <h1 className="font-display text-3xl text-navy mb-1">Your account</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Your account</h1>
       <p className="text-ink/60 mb-6">
         Your own sign-in details. Nobody else can see or set your password, not even an owner.
       </p>

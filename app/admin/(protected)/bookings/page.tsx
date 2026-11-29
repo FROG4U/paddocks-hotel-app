@@ -45,7 +45,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-        <h1 className="font-display text-3xl text-navy">Bookings</h1>
+        <h1 className="font-display text-[26px] sm:text-3xl text-navy">Bookings</h1>
         <Link href="/admin/bookings/new" className="bg-navy text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-navy/90">
           + Phone booking
         </Link>
@@ -84,16 +84,17 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </Link>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
         <Stat n={String(arrivingToday)} label="arriving today" />
         <Stat n={String(inHouse)} label="staying tonight" />
         <Stat n={money(next30Revenue._sum.total || 0)} label="booked for the next 30 days" />
       </div>
 
-      <div className="flex gap-1 mb-4 text-sm">
+      <div className="flex gap-1 mb-4 text-sm overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0
+                      [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => (
           <Link key={t.key} href={`/admin/bookings?show=${t.key}`}
-            className={`px-3 py-1.5 rounded-md ${show === t.key ? "bg-navy text-white" : "text-ink/60 hover:text-navy"}`}>
+            className={`flex-none whitespace-nowrap px-3 py-2 rounded-md ${show === t.key ? "bg-navy text-white" : "text-ink/60 hover:text-navy"}`}>
             {t.label}{t.key === "awaiting" && awaiting > 0 ? ` (${awaiting})` : ""}
           </Link>
         ))}
@@ -147,9 +148,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
 
 function Stat({ n, label }: { n: string; label: string }) {
   return (
-    <div className="bg-white rounded-xl border border-black/10 p-5">
-      <p className="text-3xl font-display text-navy">{n}</p>
-      <p className="text-sm text-ink/60 mt-1">{label}</p>
+    <div className="bg-white rounded-xl border border-black/10 p-3 sm:p-5">
+      <p className="text-xl sm:text-3xl font-display text-navy">{n}</p>
+      <p className="text-[11px] sm:text-sm text-ink/60 mt-0.5 sm:mt-1 leading-snug">{label}</p>
     </div>
   );
 }

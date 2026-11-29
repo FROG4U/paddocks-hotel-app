@@ -26,7 +26,7 @@ export default async function ChatAdminPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Chat</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Chat</h1>
       <p className="text-ink/60 mb-6">
         The assistant in the corner of the website, and everything visitors have asked it.
       </p>

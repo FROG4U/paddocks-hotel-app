@@ -71,8 +71,11 @@ export function ErrorBanner({ message }: { message?: string }) {
 
 export function SaveBar({ label = "Save changes" }: { label?: string }) {
   return (
-    <div className="sticky bottom-0 -mx-5 sm:-mx-8 mt-8 px-5 sm:px-8 py-4 bg-white/90 backdrop-blur border-t border-black/10">
-      <button type="submit" className="bg-navy text-white font-semibold rounded-md px-6 py-2.5 hover:bg-navy/90">
+    // bottom-16 on a phone so it sits above the app's bottom bar, not under it.
+    <div className="sticky bottom-16 md:bottom-0 -mx-4 sm:-mx-8 mt-8 px-4 sm:px-8 py-4
+                    bg-white/95 backdrop-blur border-t border-black/10">
+      <button type="submit"
+        className="w-full sm:w-auto bg-navy text-white font-semibold rounded-md px-6 py-3 sm:py-2.5 hover:bg-navy/90">
         {label}
       </button>
     </div>

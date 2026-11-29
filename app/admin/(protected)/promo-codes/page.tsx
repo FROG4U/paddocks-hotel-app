@@ -16,7 +16,7 @@ export default async function PromoCodesPage({ searchParams }:
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy mb-1">Discount Codes</h1>
+      <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Discount Codes</h1>
       <p className="text-ink/60 mb-6">
         Codes you hand out, which guests type in when they book. They come off the whole stay, including meals.
       </p>

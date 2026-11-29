@@ -33,7 +33,7 @@ export default async function BookingDetail({ params, searchParams }: {
     <div>
       <Link href="/admin/bookings" className="text-sm text-ink/50 hover:text-navy">&larr; All bookings</Link>
       <div className="flex flex-wrap items-center gap-3 mt-2 mb-6">
-        <h1 className="font-display text-3xl text-navy">{b.guestName}</h1>
+        <h1 className="font-display text-[26px] sm:text-3xl text-navy">{b.guestName}</h1>
         <span className={`text-xs font-semibold rounded px-2 py-1 ${status.cls}`}>{status.label}</span>
       </div>
       <SavedBanner show={saved === "1"} text="Booking saved." />
