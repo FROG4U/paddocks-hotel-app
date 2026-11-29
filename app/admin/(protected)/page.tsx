@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/admin/icons";
 import { currentAdmin } from "@/lib/auth";
 import { ALL_ITEMS, can, isOwner, permForPath } from "@/lib/perms";
 import PushSetup from "@/components/admin/PushSetup";
+import { usingKnownPassword } from "@/lib/weak-password";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function Dashboard({
     return item.ownerOnly ? isOwner(me) : can(me, item.key);
   };
   const deniedLabel = denied ? ALL_ITEMS.find((i) => i.key === denied)?.label : null;
+  const weakPassword = me ? await usingKnownPassword(me.id) : false;
   const [upcoming, awaiting, rooms, pages, explore, unread, spam, s] = await Promise.all([
     prisma.booking.count({ where: { status: "confirmed", checkOut: { gt: new Date().toISOString().slice(0, 10) } } }),
     prisma.booking.count({ where: { status: "awaiting_approval" } }),
@@ -73,6 +75,20 @@ export default async function Dashboard({
       <p className="text-ink/55 mt-1 mb-7">
         Manage <strong className="text-ink/75 font-medium">{s.siteName}</strong>. Changes go live instantly.
       </p>
+
+      {weakPassword && (
+        <div className="mb-7 rounded-xl border border-red-300 bg-red-50 px-5 py-4">
+          <p className="font-semibold text-red-800">Your password needs changing</p>
+          <p className="text-sm text-red-900/80 mt-1 leading-relaxed">
+            You are still signing in with the password the site was set up with. It is written in
+            the project files, so it is not private. Anyone who has seen them could sign in as you.
+          </p>
+          <Link href="/admin/account"
+            className="inline-block mt-3 bg-red-700 text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-red-800">
+            Change it now
+          </Link>
+        </div>
+      )}
 
       <PushSetup />
 

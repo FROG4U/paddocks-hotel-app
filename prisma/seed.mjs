@@ -1,11 +1,19 @@
+import crypto from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { PAGES as SEO_PAGES, ROOMS as SEO_ROOMS } from "./seo-content.mjs";
 
 const prisma = new PrismaClient();
 
-const ADMIN_EMAIL = "admin@paddockshotel.com";
-const ADMIN_PASSWORD = "Paddocks2026!";
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || "admin@paddockshotel.com";
+
+// Never hard code this. A password written here is a password published to
+// everyone who can read the repository, and the one that used to sit on this
+// line was still in use on the live site months later. Set SEED_ADMIN_PASSWORD
+// to choose your own, otherwise a random one is made and printed once.
+const ADMIN_PASSWORD =
+  process.env.SEED_ADMIN_PASSWORD || crypto.randomBytes(12).toString("base64url");
+const ADMIN_PASSWORD_IS_RANDOM = !process.env.SEED_ADMIN_PASSWORD;
 
 async function main() {
   // ── Admin ──
@@ -159,7 +167,18 @@ async function main() {
   }
 
   console.log("✅ Seeded: admin, settings,", rooms.length, "rooms,", pages.length, "pages,", explore.length, "explore cards");
-  console.log("   Admin login:", ADMIN_EMAIL, "/", ADMIN_PASSWORD);
+  const existing = await prisma.admin.findUnique({ where: { email: ADMIN_EMAIL } });
+  const fresh = existing && existing.createdAt.getTime() > Date.now() - 60000;
+  if (fresh) {
+    console.log("   Admin login:", ADMIN_EMAIL);
+    console.log("   Password:", ADMIN_PASSWORD);
+    if (ADMIN_PASSWORD_IS_RANDOM) {
+      console.log("   (generated just now and shown only this once - write it down,");
+      console.log("    or re-run with SEED_ADMIN_PASSWORD set to one of your own)");
+    }
+  } else {
+    console.log("   Admin account already existed; its password was left alone.");
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

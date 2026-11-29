@@ -1,12 +1,14 @@
 "use server";
 
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "./prisma";
 import { currentAdmin, requireOwner, hashPassword, createSession } from "./auth";
 import { GRANTABLE_KEYS } from "./perms";
 import { sendAdminInvite } from "./email";
+import { forgetWeakPassword } from "./weak-password";
 
 const INVITE_DAYS = 7;
 
@@ -180,4 +182,49 @@ export async function inviteUrl(token: string) {
 
 export async function whoAmI() {
   return currentAdmin();
+}
+
+// ── Your own account ──
+
+/**
+ * Change your own password.
+ *
+ * Separate from the Team page on purpose: nobody, owner included, ever gets
+ * to type someone else's password. The current one has to be given, so a
+ * borrowed open laptop cannot be used to lock the real owner out.
+ */
+export async function changeMyPasswordAction(_prev: unknown, fd: FormData) {
+  const me = await currentAdmin();
+  if (!me) redirect("/admin/login");
+
+  const current = str(fd, "current");
+  const next = str(fd, "next");
+  const confirm = str(fd, "confirm");
+
+  const row = await prisma.admin.findUnique({ where: { id: me.id } });
+  if (!row) redirect("/admin/login");
+
+  const ok = await bcrypt.compare(current, row!.passwordHash);
+  if (!ok) return { error: "That is not your current password." };
+  if (next.length < 10) return { error: "Please use a password of at least 10 characters." };
+  if (next === current) return { error: "That is the password you already have." };
+  if (next !== confirm) return { error: "The two new passwords do not match." };
+
+  await prisma.admin.update({
+    where: { id: me.id },
+    data: { passwordHash: await hashPassword(next) },
+  });
+  forgetWeakPassword(me.id);
+  revalidatePath("/admin");
+  return { ok: "Password changed. Use the new one next time you sign in." };
+}
+
+/** Change the name shown on your account. */
+export async function changeMyNameAction(fd: FormData) {
+  const me = await currentAdmin();
+  if (!me) redirect("/admin/login");
+  const name = str(fd, "name");
+  if (name) await prisma.admin.update({ where: { id: me.id }, data: { name } });
+  revalidatePath("/admin");
+  redirect("/admin/account?ok=" + encodeURIComponent("Name updated."));
 }

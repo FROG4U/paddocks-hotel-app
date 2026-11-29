@@ -79,10 +79,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         <div className="px-3 py-3 border-t border-white/10 space-y-0.5">
-          <div className="px-3 pb-2">
-            <p className="text-[13px] text-white/80 truncate">{me.name || me.email}</p>
-            <p className="text-[11px] text-white/40">{isOwner(me) ? "Owner" : "Team member"}</p>
-          </div>
+          <a href="/admin/account"
+            className="block px-3 py-2 rounded-lg hover:bg-white/[0.07] group">
+            <p className="text-[13px] text-white/80 truncate group-hover:text-white">
+              {me.name || me.email}
+            </p>
+            <p className="text-[11px] text-white/40">
+              {isOwner(me) ? "Owner" : "Team member"} · your account
+            </p>
+          </a>
           <a href="/" target="_blank" rel="noopener"
             className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/70 hover:bg-white/[0.07] hover:text-white">
             <Icon.external className="w-[18px] h-[18px] flex-none text-white/45" />
