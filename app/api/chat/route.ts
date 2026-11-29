@@ -121,18 +121,31 @@ export async function POST(req: NextRequest) {
   // Once a person from the hotel has joined, the assistant keeps quiet. Two
   // voices answering the same guest reads as a mess, and the person is better.
   if (conversation.humanJoined) {
-    return NextResponse.json({ conversationId: conversation.id, reply: null, waiting: true });
+    return NextResponse.json({
+      conversationId: conversation.id, reply: null, waiting: true, humanJoined: true,
+    });
   }
 
   if (!aiConfigured()) {
+    // Say "we will get back to you" once. Repeating it after every line is
+    // worse than silence: it reads like talking to a broken machine, and it
+    // buries what the guest actually said under the same paragraph.
+    if (conversation.handedOver) {
+      return NextResponse.json({
+        conversationId: conversation.id, reply: null, waiting: true, humanJoined: false,
+      });
+    }
     await prisma.chatConversation.update({
       where: { id: conversation.id }, data: { handedOver: true },
     });
-    const reply = `Thank you. Someone from the hotel will reply here shortly. If it is urgent please call ${s.phone}.`;
+    const reply =
+      `Thanks ${(conversation.visitorName || "").split(" ")[0] || "very much"}, I have passed that to the team ` +
+      `and someone will reply right here. Keep this window open and you will see it. ` +
+      `If it is urgent, please call ${s.phone}.`;
     await prisma.chatMessage.create({
       data: { conversationId: conversation.id, role: "assistant", text: reply },
     });
-    return NextResponse.json({ conversationId: conversation.id, reply });
+    return NextResponse.json({ conversationId: conversation.id, reply, waiting: true });
   }
 
   const history: ChatTurn[] = [

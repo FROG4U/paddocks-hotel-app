@@ -33,6 +33,9 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [withPerson, setWithPerson] = useState(false);
+  // Handed to the hotel and nobody has answered yet. Shown as a quiet line
+  // rather than a bubble, so it does not look like a reply.
+  const [awaitingReply, setAwaitingReply] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const lastSeen = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -83,6 +86,8 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
       if (fresh.length) {
         lastSeen.current = fresh[fresh.length - 1].createdAt;
         setTurns((t) => [...t, ...fresh.map((m) => ({ role: m.role as Turn["role"], text: m.text }))]);
+        // Somebody said something, so stop telling them to hang on.
+        if (fresh.some((m) => m.role === "hotel")) setAwaitingReply(false);
       }
     } catch { /* offline for a moment */ }
   }, [conversationId]);
@@ -133,7 +138,8 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
       if (data.conversationId) setConversationId(data.conversationId);
       lastSeen.current = new Date().toISOString();
       if (data.reply) setTurns((t) => [...t, { role: "assistant", text: data.reply }]);
-      if (data.waiting) setWithPerson(true);
+      if (data.waiting) setAwaitingReply(true);
+      if (data.humanJoined) setWithPerson(true);
     } catch {
       setTurns((t) => [...t, {
         role: "assistant",
@@ -177,7 +183,9 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
             <p className="text-xs text-white/60">
               {withPerson
                 ? "You are talking to the hotel"
-                : "Ask about rooms, dining, events and the local area"}
+                : awaitingReply
+                  ? "Your message is with the hotel"
+                  : "Ask about rooms, dining, events and the local area"}
             </p>
           </header>
 
@@ -229,7 +237,15 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
             <>
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-cream/40">
                 {turns.map((t, i) => <Bubble key={i} role={t.role}>{t.text}</Bubble>)}
-                {sending && <Bubble role="assistant"><span className="opacity-60">Typing...</span></Bubble>}
+                {sending && !awaitingReply && (
+                  <Bubble role="assistant"><span className="opacity-60">Typing...</span></Bubble>
+                )}
+                {awaitingReply && !sending && (
+                  <p className="text-center text-[11px] text-ink/45 py-1">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 align-middle mr-1.5 animate-pulse" />
+                    Sent. Waiting for the hotel to reply.
+                  </p>
+                )}
                 <div ref={endRef} />
               </div>
 
@@ -255,8 +271,11 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
                 {withPerson
                   ? <>Someone from the hotel is replying here. You can also call{" "}
                       <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>
-                  : <>You are chatting with an AI assistant. For bookings please call{" "}
-                      <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>}
+                  : awaitingReply
+                    ? <>Keep this window open and the reply will appear here. For anything urgent, call{" "}
+                        <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>
+                    : <>You are chatting with an AI assistant. For bookings please call{" "}
+                        <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>}
               </p>
             </>
           )}
