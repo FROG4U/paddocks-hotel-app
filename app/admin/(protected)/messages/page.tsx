@@ -26,13 +26,25 @@ function dayKey(d: Date) {
   return d.toLocaleDateString("en-GB", { timeZone: LONDON, day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-/** "Today", "Yesterday", or the date. */
+/** "22 Nov" - the year is already on the heading above it. */
+function dayMonth(d: Date) {
+  return d.toLocaleDateString("en-GB", { timeZone: LONDON, day: "numeric", month: "short" });
+}
+
+/**
+ * "Today", "Yesterday", then whole months.
+ *
+ * It used to be one heading per day, so an inbox that gets a couple of
+ * enquiries a week was mostly headings: nine of them to show nine messages.
+ * Today and tomorrow's work still deserve their own line; everything older
+ * is easier to scan gathered under the month it came in.
+ */
 function groupName(d: Date) {
   const now = new Date();
   const yesterday = new Date(now.getTime() - 86400000);
   if (dayKey(d) === dayKey(now)) return "Today";
   if (dayKey(d) === dayKey(yesterday)) return "Yesterday";
-  return date(d);
+  return d.toLocaleDateString("en-GB", { timeZone: LONDON, month: "long", year: "numeric" });
 }
 
 function preview(body: string) {
@@ -60,7 +72,7 @@ export default async function MessagesPage({ searchParams }:
     prisma.message.count({ where: { spam: true } }),
   ]);
 
-  // Newest first, gathered under the day they arrived.
+  // Newest first, gathered under the month they arrived (see groupName).
   const groups: { label: string; items: typeof messages }[] = [];
   for (const m of messages) {
     const label = groupName(m.createdAt);
@@ -131,7 +143,15 @@ export default async function MessagesPage({ searchParams }:
 
       {groups.map((g) => (
         <section key={g.label} className="mb-5">
-          <h2 className="text-xs uppercase tracking-wider text-ink/40 mb-1.5">{g.label}</h2>
+          <h2 className="sticky top-14 md:top-0 z-10 -mx-4 px-4 sm:mx-0 sm:px-0 py-1.5 bg-[#faf7f2]
+                         text-xs uppercase tracking-wider text-ink/40 flex items-baseline gap-2">
+            <span>{g.label}</span>
+            <span className="normal-case tracking-normal text-ink/30">
+              {g.items.length}
+              {view === "inbox" && g.items.some((m) => !m.read) &&
+                ` · ${g.items.filter((m) => !m.read).length} unread`}
+            </span>
+          </h2>
           <ul className="bg-white rounded-xl border border-black/10 divide-y divide-black/5 overflow-hidden">
             {g.items.map((m) => (
               <li key={m.id}>
@@ -149,7 +169,7 @@ export default async function MessagesPage({ searchParams }:
                       <span className="shrink-0 text-[10px] uppercase tracking-wide text-ink/40 border border-black/10 rounded px-1.5 py-0.5">chat</span>
                     )}
                     <span className="shrink-0 text-xs text-ink/40 tabular-nums">
-                      {g.label === "Today" || g.label === "Yesterday" ? time(m.createdAt) : date(m.createdAt)}
+                      {g.label === "Today" || g.label === "Yesterday" ? time(m.createdAt) : dayMonth(m.createdAt)}
                     </span>
                   </summary>
 
