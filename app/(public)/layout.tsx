@@ -16,7 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: s.metaTitle, template: `%s | ${s.siteName}` },
     description: s.metaDescription,
     keywords: keywordList(s.metaKeywords),
-    icons: { icon: s.logoUrl },
+    // The tab icon is the square tree mark, not the wide logo: a 1200x696
+    // banner squeezed into 16 pixels is an unreadable smudge.
+    icons: {
+      icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    },
     applicationName: s.siteName,
     formatDetection: { telephone: true, address: true, email: true },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
