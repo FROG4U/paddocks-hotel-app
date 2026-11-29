@@ -156,3 +156,29 @@ export async function pushNewEnquiry(messageId: string) {
     tag: `message-${m.id}`,
   });
 }
+
+/**
+ * Someone is chatting on the website.
+ *
+ * Opens straight onto that conversation rather than the admin's front door,
+ * because the whole point is to answer them while they are still there.
+ */
+export async function pushNewChat(conversationId: string, said?: string) {
+  const c = await prisma.chatConversation.findUnique({
+    where: { id: conversationId },
+    select: { visitorName: true, topic: true, visitorPhone: true, visitorEmail: true },
+  }).catch(() => null);
+  if (!c) return;
+
+  const who = c.visitorName || "A website visitor";
+  await notifyAdmins("chat", {
+    title: said ? `${who} is chatting` : `${who} started a chat`,
+    body: said
+      ? said.replace(/\s+/g, " ").trim().slice(0, 120)
+      : [c.topic, c.visitorPhone || c.visitorEmail].filter(Boolean).join(" · ") || "Tap to reply",
+    url: `/admin/chat/${conversationId}`,
+    // One notification per conversation, replaced as they type, rather than
+    // a buzz for every line.
+    tag: `chat-${conversationId}`,
+  });
+}

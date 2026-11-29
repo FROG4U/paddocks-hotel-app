@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type Turn = { role: "user" | "assistant"; text: string };
+type Turn = { role: "user" | "assistant" | "hotel"; text: string };
 
 type Props = {
   name: string;
@@ -13,35 +13,109 @@ type Props = {
 
 const STORAGE_KEY = "paddocks_chat";
 
+/** What people actually come to the chat about. Picking one starts the form. */
+const TOPICS = [
+  "A room",
+  "A table",
+  "A wedding",
+  "A party or event",
+  "Something else",
+];
+
 export default function ChatWidget({ name, greeting, phone, email }: Props) {
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<"topic" | "details" | "chat">("topic");
+  const [topic, setTopic] = useState("");
+  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [formError, setFormError] = useState("");
+
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [withPerson, setWithPerson] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const lastSeen = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Keep the conversation going if the visitor moves between pages.
+  // Carry the conversation between pages, so moving from Rooms to Contact
+  // does not mean introducing yourself again.
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as { id: string | null; turns: Turn[] };
-        setConversationId(parsed.id);
-        setTurns(parsed.turns || []);
+        const p = JSON.parse(saved) as {
+          id: string | null; turns: Turn[]; step?: typeof step; seen?: string | null;
+        };
+        if (p.id) {
+          setConversationId(p.id);
+          setTurns(p.turns || []);
+          setStep("chat");
+          lastSeen.current = p.seen || null;
+        }
       }
-    } catch { /* no saved chat */ }
+    } catch { /* private browsing */ }
   }, []);
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ id: conversationId, turns }));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        id: conversationId, turns, step, seen: lastSeen.current,
+      }));
     } catch { /* private browsing */ }
-  }, [conversationId, turns]);
+  }, [conversationId, turns, step]);
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ block: "end" });
   }, [turns, open, sending]);
+
+  // Listen for the hotel answering. Only while the window is open: a closed
+  // widget should not be polling the server all day.
+  const poll = useCallback(async () => {
+    if (!conversationId) return;
+    try {
+      const url = `/api/chat?conversationId=${conversationId}` +
+        (lastSeen.current ? `&after=${encodeURIComponent(lastSeen.current)}` : "");
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data.humanJoined) setWithPerson(true);
+      const fresh: { role: string; text: string; createdAt: string }[] = data.messages || [];
+      if (fresh.length) {
+        lastSeen.current = fresh[fresh.length - 1].createdAt;
+        setTurns((t) => [...t, ...fresh.map((m) => ({ role: m.role as Turn["role"], text: m.text }))]);
+      }
+    } catch { /* offline for a moment */ }
+  }, [conversationId]);
+
+  useEffect(() => {
+    if (!open || !conversationId) return;
+    const t = setInterval(poll, 5000);
+    return () => clearInterval(t);
+  }, [open, conversationId, poll]);
+
+  async function start(e: React.FormEvent) {
+    e.preventDefault();
+    if (sending) return;
+    setFormError("");
+    setSending(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start", topic, ...form }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setFormError(data.error || "Please check your details."); return; }
+      setConversationId(data.conversationId);
+      lastSeen.current = new Date().toISOString();
+      setTurns([{ role: "assistant", text: data.reply }]);
+      setStep("chat");
+    } catch {
+      setFormError("Could not connect. Please try again, or call us.");
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function send(message: string) {
     const text = message.trim();
@@ -57,10 +131,9 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
       });
       const data = await res.json();
       if (data.conversationId) setConversationId(data.conversationId);
-      setTurns((t) => [...t, {
-        role: "assistant",
-        text: data.reply || `Sorry, something went wrong. Please call us on ${phone}.`,
-      }]);
+      lastSeen.current = new Date().toISOString();
+      if (data.reply) setTurns((t) => [...t, { role: "assistant", text: data.reply }]);
+      if (data.waiting) setWithPerson(true);
     } catch {
       setTurns((t) => [...t, {
         role: "assistant",
@@ -71,12 +144,8 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
     }
   }
 
-  const QUICK = [
-    "Do you have rooms available?",
-    "What are your restaurant hours?",
-    "Tell me about weddings",
-    "What is there to do nearby?",
-  ];
+  const field =
+    "w-full border border-black/15 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy";
 
   return (
     <>
@@ -102,66 +171,117 @@ export default function ChatWidget({ name, greeting, phone, email }: Props) {
       {/* Panel */}
       {open && (
         <div className="fixed z-50 bottom-24 right-5 left-5 sm:left-auto sm:w-[380px]
-          max-h-[70vh] flex flex-col rounded-xl overflow-hidden shadow-2xl bg-white">
+          max-h-[72vh] flex flex-col rounded-xl overflow-hidden shadow-2xl bg-white">
           <header className="bg-navy text-white px-5 py-4">
             <p className="font-display text-lg">{name}</p>
-            <p className="text-xs text-white/60">Ask about rooms, dining, events and the local area</p>
+            <p className="text-xs text-white/60">
+              {withPerson
+                ? "You are talking to the hotel"
+                : "Ask about rooms, dining, events and the local area"}
+            </p>
           </header>
 
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-cream/40">
-            <Bubble role="assistant">{greeting}</Bubble>
+          {/* 1. What is it about? */}
+          {step === "topic" && (
+            <div className="px-4 py-4 space-y-2 bg-cream/40 overflow-y-auto">
+              <p className="text-sm text-ink/70 mb-1">{greeting}</p>
+              <p className="text-sm font-medium text-navy pt-1">What can we help with?</p>
+              {TOPICS.map((t) => (
+                <button key={t}
+                  onClick={() => { setTopic(t); setStep("details"); }}
+                  className="block w-full text-left text-sm bg-white border border-gold/50 rounded-lg px-4 py-3
+                             text-navy hover:bg-gold/10 transition">
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
 
-            {turns.length === 0 && (
-              <div className="space-y-2 pt-1">
-                {QUICK.map((q) => (
-                  <button key={q} onClick={() => send(q)}
-                    className="block w-full text-left text-sm bg-white border border-gold/50 rounded-lg px-4 py-2.5
-                      text-navy hover:bg-gold/10 transition">
-                    {q}
-                  </button>
-                ))}
+          {/* 2. Who are you? Asked once, so nobody is lost if they close the tab. */}
+          {step === "details" && (
+            <form onSubmit={start} className="px-4 py-4 space-y-3 bg-cream/40 overflow-y-auto">
+              <button type="button" onClick={() => setStep("topic")}
+                className="text-xs text-ink/50 hover:text-navy">← {topic}</button>
+              <p className="text-sm text-ink/70">
+                So we can get back to you if you have to dash off.
+              </p>
+              {formError && (
+                <p className="text-sm text-white bg-accent rounded px-3 py-2">{formError}</p>
+              )}
+              <input className={field} placeholder="Your name" required maxLength={80}
+                value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <input className={field} type="email" placeholder="Email address" maxLength={160}
+                value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <input className={field} type="tel" placeholder="Or a phone number" maxLength={40}
+                value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <p className="text-[11px] text-ink/50">
+                We only use these to reply to you.
+              </p>
+              <button type="submit" disabled={sending}
+                className="w-full bg-navy text-white font-semibold rounded-lg py-2.5 text-sm disabled:opacity-60">
+                {sending ? "Starting…" : "Start chatting"}
+              </button>
+            </form>
+          )}
+
+          {/* 3. The conversation */}
+          {step === "chat" && (
+            <>
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-cream/40">
+                {turns.map((t, i) => <Bubble key={i} role={t.role}>{t.text}</Bubble>)}
+                {sending && <Bubble role="assistant"><span className="opacity-60">Typing...</span></Bubble>}
+                <div ref={endRef} />
               </div>
-            )}
 
-            {turns.map((t, i) => <Bubble key={i} role={t.role}>{t.text}</Bubble>)}
-            {sending && <Bubble role="assistant"><span className="opacity-60">Typing...</span></Bubble>}
-            <div ref={endRef} />
-          </div>
+              <form
+                onSubmit={(e) => { e.preventDefault(); send(draft); }}
+                className="border-t border-black/10 p-3 flex gap-2 bg-white"
+              >
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Write a message..."
+                  maxLength={2000}
+                  className="flex-1 border border-black/15 rounded-lg px-3 py-2.5 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-navy"
+                />
+                <button type="submit" disabled={sending || !draft.trim()}
+                  className="bg-gold text-navy font-semibold rounded-lg px-4 text-sm disabled:opacity-50">
+                  Send
+                </button>
+              </form>
 
-          <form
-            onSubmit={(e) => { e.preventDefault(); send(draft); }}
-            className="border-t border-black/10 p-3 flex gap-2 bg-white"
-          >
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Write a message..."
-              maxLength={2000}
-              className="flex-1 border border-black/15 rounded-lg px-3 py-2.5 text-sm
-                focus:outline-none focus:ring-2 focus:ring-navy"
-            />
-            <button type="submit" disabled={sending || !draft.trim()}
-              className="bg-gold text-navy font-semibold rounded-lg px-4 text-sm disabled:opacity-50">
-              Send
-            </button>
-          </form>
-
-          <p className="text-[11px] text-center text-ink/50 pb-3 px-4 bg-white">
-            You are chatting with an AI assistant. For bookings please call{" "}
-            <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.
-          </p>
+              <p className="text-[11px] text-center text-ink/50 pb-3 px-4 bg-white">
+                {withPerson
+                  ? <>Someone from the hotel is replying here. You can also call{" "}
+                      <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>
+                  : <>You are chatting with an AI assistant. For bookings please call{" "}
+                      <a href={`tel:${phone.replace(/\s/g, "")}`} className="underline">{phone}</a>.</>}
+              </p>
+            </>
+          )}
         </div>
       )}
     </>
   );
 }
 
-function Bubble({ role, children }: { role: "user" | "assistant"; children: React.ReactNode }) {
+function Bubble({ role, children }: { role: Turn["role"]; children: React.ReactNode }) {
   const mine = role === "user";
+  const hotel = role === "hotel";
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line
-        ${mine ? "bg-navy text-white rounded-br-sm" : "bg-white text-ink border border-black/5 rounded-bl-sm"}`}>
+        ${mine
+          ? "bg-navy text-white rounded-br-sm"
+          : hotel
+            ? "bg-green-50 text-ink border border-green-300 rounded-bl-sm"
+            : "bg-white text-ink border border-black/5 rounded-bl-sm"}`}>
+        {hotel && (
+          <span className="block text-[10px] uppercase tracking-wide text-green-700 font-semibold mb-1">
+            The Paddocks
+          </span>
+        )}
         {children}
       </div>
     </div>

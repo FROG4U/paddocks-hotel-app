@@ -37,52 +37,67 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  let payload: { conversationId?: string; message?: string };
+  let payload: {
+    action?: string;
+    conversationId?: string;
+    message?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+    topic?: string;
+  };
   try {
     payload = await req.json();
   } catch {
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
   }
 
+  const clean = (v: unknown, max = 120) => (v || "").toString().trim().slice(0, max);
+
+  // ── Starting a chat: the visitor has said who they are and what it is about ──
+  if (payload.action === "start") {
+    const name = clean(payload.name, 80);
+    const email = clean(payload.email, 160);
+    const phone = clean(payload.phone, 40);
+    const topic = clean(payload.topic, 60);
+
+    if (!name) return NextResponse.json({ error: "Please tell us your name." }, { status: 400 });
+    if (!email && !phone) {
+      return NextResponse.json({ error: "Please leave an email address or a phone number." }, { status: 400 });
+    }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return NextResponse.json({ error: "That email address does not look right." }, { status: 400 });
+    }
+
+    const conversation = await prisma.chatConversation.create({
+      data: { visitorName: name, visitorEmail: email, visitorPhone: phone, topic, lastSeenAt: new Date() },
+    });
+
+    // Tell the hotel straight away: someone is waiting, with their details.
+    const { pushNewChat } = await import("@/lib/push");
+    pushNewChat(conversation.id).catch(() => {});
+
+    const opener = topic
+      ? `Hello ${name.split(" ")[0]}, happy to help with ${topic.toLowerCase()}. What would you like to know?`
+      : `Hello ${name.split(" ")[0]}, how can we help?`;
+    await prisma.chatMessage.create({
+      data: { conversationId: conversation.id, role: "assistant", text: opener },
+    });
+
+    return NextResponse.json({ conversationId: conversation.id, reply: opener });
+  }
+
   const text = (payload.message || "").toString().trim().slice(0, 2000);
   if (!text) return NextResponse.json({ error: "Bad request." }, { status: 400 });
 
-  // No API key: rather than lose the question, drop it into the Messages
-  // inbox so the hotel can follow it up.
-  if (!aiConfigured()) {
-    const { scoreMessage } = await import("@/lib/spam");
-    const verdict = scoreMessage({ name: "Website visitor", subject: "Chat question", body: text });
-    const asked = await prisma.message.create({
-      data: {
-        name: "Website visitor", subject: "Chat question",
-        body: text, source: "chat",
-        spam: verdict.spam, spamReason: verdict.reason,
-      },
-    });
-    if (!verdict.spam) {
-      const { notifyNewMessage } = await import("@/lib/email");
-      notifyNewMessage(asked.id).catch(() => {});
-      const { pushNewEnquiry } = await import("@/lib/push");
-      pushNewEnquiry(asked.id).catch(() => {});
-    }
-    return NextResponse.json({
-      reply: `Thank you, I have passed that to the team. For anything urgent please call ${s.phone} or email ${s.email}.`,
-      conversationId: null,
-    });
-  }
-
-  // Find or start the conversation.
-  let conversation = payload.conversationId
+  const conversation = payload.conversationId
     ? await prisma.chatConversation.findUnique({
         where: { id: payload.conversationId },
         include: { messages: { orderBy: { createdAt: "asc" } } },
       })
     : null;
   if (!conversation) {
-    conversation = await prisma.chatConversation.create({
-      data: {},
-      include: { messages: true },
-    });
+    return NextResponse.json({ error: "That chat has expired. Please start a new one." }, { status: 410 });
   }
 
   if (conversation.messages.filter((m) => m.role === "user").length >= MAX_TURNS) {
@@ -95,9 +110,35 @@ export async function POST(req: NextRequest) {
   await prisma.chatMessage.create({
     data: { conversationId: conversation.id, role: "user", text },
   });
+  await prisma.chatConversation.update({
+    where: { id: conversation.id },
+    data: { lastSeenAt: new Date(), updatedAt: new Date() },
+  });
+
+  const { pushNewChat } = await import("@/lib/push");
+  pushNewChat(conversation.id, text).catch(() => {});
+
+  // Once a person from the hotel has joined, the assistant keeps quiet. Two
+  // voices answering the same guest reads as a mess, and the person is better.
+  if (conversation.humanJoined) {
+    return NextResponse.json({ conversationId: conversation.id, reply: null, waiting: true });
+  }
+
+  if (!aiConfigured()) {
+    await prisma.chatConversation.update({
+      where: { id: conversation.id }, data: { handedOver: true },
+    });
+    const reply = `Thank you. Someone from the hotel will reply here shortly. If it is urgent please call ${s.phone}.`;
+    await prisma.chatMessage.create({
+      data: { conversationId: conversation.id, role: "assistant", text: reply },
+    });
+    return NextResponse.json({ conversationId: conversation.id, reply });
+  }
 
   const history: ChatTurn[] = [
-    ...conversation.messages.map((m) => ({ role: m.role as "user" | "assistant", text: m.text })),
+    ...conversation.messages
+      .filter((m) => m.role !== "hotel")
+      .map((m) => ({ role: m.role as "user" | "assistant", text: m.text })),
     { role: "user", text },
   ];
 
@@ -113,9 +154,41 @@ export async function POST(req: NextRequest) {
     data: { conversationId: conversation.id, role: "assistant", text: reply },
   });
   await prisma.chatConversation.update({
-    where: { id: conversation.id },
-    data: { updatedAt: new Date() },
+    where: { id: conversation.id }, data: { updatedAt: new Date() },
   });
 
-  return NextResponse.json({ reply, conversationId: conversation.id });
+  return NextResponse.json({ conversationId: conversation.id, reply });
+}
+
+/**
+ * The visitor's end of the line.
+ *
+ * Polled while the chat window is open: it hands back anything said since
+ * the visitor last looked, and marks them as still being on the page so the
+ * hotel can see a green light against a live conversation.
+ */
+export async function GET(req: NextRequest) {
+  const id = req.nextUrl.searchParams.get("conversationId") || "";
+  const after = req.nextUrl.searchParams.get("after") || "";
+  if (!id) return NextResponse.json({ error: "Bad request." }, { status: 400 });
+
+  const since = after ? new Date(after) : new Date(0);
+  const conversation = await prisma.chatConversation.findUnique({
+    where: { id },
+    select: { id: true, humanJoined: true },
+  });
+  if (!conversation) return NextResponse.json({ messages: [], gone: true });
+
+  const messages = await prisma.chatMessage.findMany({
+    where: { conversationId: id, createdAt: { gt: since }, role: { in: ["assistant", "hotel"] } },
+    orderBy: { createdAt: "asc" },
+    select: { role: true, text: true, createdAt: true },
+  });
+
+  // Touch presence without churning updatedAt, which orders the hotel's list.
+  await prisma.chatConversation.update({
+    where: { id }, data: { lastSeenAt: new Date() },
+  }).catch(() => {});
+
+  return NextResponse.json({ messages, humanJoined: conversation.humanJoined });
 }

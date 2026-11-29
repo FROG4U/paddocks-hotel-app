@@ -48,6 +48,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     prisma.siteSettings.findUnique({ where: { id: 1 }, select: { bookingMode: true, siteName: true } }),
     prisma.booking.count({ where: { status: "awaiting_approval" } }),
   ]);
+
+  // A chat nobody has opened since the visitor last spoke. Shown on the menu
+  // so a waiting guest is visible even if the notification was missed.
+  const waitingChats = await prisma.chatConversation.count({
+    where: { OR: [{ hotelReadAt: null }, { hotelReadAt: { lt: prisma.chatConversation.fields.updatedAt } }] },
+  }).catch(() => 0);
   const builtin = (settings?.bookingMode ?? "builtin") === "builtin";
 
   // Stop anyone opening a section by typing the URL. One gate, every page.
@@ -77,6 +83,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const badges: Record<string, number> = {
     "/admin/messages": unread,
     "/admin/bookings": awaiting || newBookings,
+    "/admin/chat": waitingChats,
   };
 
   return (
