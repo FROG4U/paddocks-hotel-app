@@ -39,6 +39,13 @@ export default async function SiteFooter() {
           {s.addressLine1}, {s.addressLine2}, {s.town} {s.postcode}<br />
           {s.phone} | <a href={`mailto:${s.email}`} className="hover:text-gold">{s.email}</a>
         </address>
+
+        {/* A gift card is no use if nobody can find it. */}
+        <p className="mt-7 text-sm">
+          <a href="/gift-cards" className="text-gold hover:brightness-110 underline underline-offset-4">
+            Buy a gift card
+          </a>
+        </p>
       </div>
 
       {/* Copyright bar */}

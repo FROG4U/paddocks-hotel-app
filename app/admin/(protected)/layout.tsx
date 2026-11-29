@@ -66,6 +66,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Nudge the review emails along. Never blocks the page or breaks it.
   sendDueReviewEmails().catch(() => {});
+  // Gift cards bought for a birthday next month go out on the day.
+  import("@/lib/gift-card-flow").then((m) => m.sendDueGiftCards()).catch(() => {});
 
   // Build the menu from the same list the Team page ticks, so the two can
   // never drift apart.

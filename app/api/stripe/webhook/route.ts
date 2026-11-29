@@ -33,6 +33,14 @@ export async function POST(req: Request) {
 
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
+
+    // A gift card, not a stay. Paid for, so now it can be spent and sent.
+    if (session.metadata?.type === "gift_card" && session.metadata.giftCardId) {
+      const { activateGiftCard } = await import("@/lib/gift-card-flow");
+      await activateGiftCard(session.metadata.giftCardId).catch(() => {});
+      return new Response("ok");
+    }
+
     const booking = await confirmFromSession(session.id);
     // Only on the first settle, so a repeated webhook does not email twice.
     if (booking && !booking.guestEmailsSent.includes("received")) {

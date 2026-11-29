@@ -43,6 +43,7 @@ export const PERM_GROUPS: PermGroup[] = [
       { key: "reviewEmails", label: "Guest Emails", href: "/admin/review-emails", icon: "send", builtinOnly: true },
       { key: "marketing", label: "Marketing List", href: "/admin/marketing", icon: "people", builtinOnly: true },
       { key: "channelSync", label: "Channel Sync", href: "/admin/channel-sync", icon: "sync", builtinOnly: true },
+      { key: "giftCards", label: "Gift Cards", href: "/admin/gift-cards", icon: "ticket" },
     ],
   },
   {

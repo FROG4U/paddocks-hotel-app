@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSettings } from "@/lib/data";
+import { money } from "@/lib/booking";
+import { cardState, findByCode, stateLabel } from "@/lib/gift-cards";
+import ShareCard from "./ShareCard";
+
+export const dynamic = "force-dynamic";
+
+// A gift is nobody else's business, so keep it out of search results.
+export const metadata = { robots: { index: false, follow: false } };
+
+export default async function GiftCardPage({
+  params, searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ bought?: string }>;
+}) {
+  const { code } = await params;
+  const { bought } = await searchParams;
+  const [card, s] = await Promise.all([findByCode(code), getSettings()]);
+  if (!card) notFound();
+
+  const state = cardState(card);
+  const spent = card.initial - card.balance;
+
+  return (
+    <section className="bg-cream/50 min-h-[70vh]">
+      <div className="mx-auto max-w-xl px-6 py-12">
+        {bought && (
+          <div className="mb-6 rounded-xl bg-green-600 text-white px-5 py-4">
+            <p className="font-semibold">Thank you, that is paid for.</p>
+            <p className="text-sm text-white/90 mt-1">
+              {card.delivery === "now" && card.toEmail && !card.sendOn
+                ? `We have emailed it to ${card.toName}. A copy is on its way to you too.`
+                : card.sendOn
+                  ? `We will email it to ${card.toName} on ${card.sendOn}. The link below is yours in the meantime.`
+                  : "The link below is yours to pass on whenever you like."}
+            </p>
+          </div>
+        )}
+
+        {/* The card itself */}
+        <div className="rounded-2xl overflow-hidden shadow-xl bg-navy text-white print:shadow-none">
+          <div className="px-7 pt-8 pb-6 text-center border-b border-white/10">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-gold/80">{s.siteName}</p>
+            <p className="font-display text-3xl mt-2">
+              {card.occasion || "A gift for you"}
+            </p>
+            {card.toName && (
+              <p className="text-white/70 mt-1">for {card.toName}</p>
+            )}
+          </div>
+
+          <div className="px-7 py-8 text-center">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-white/50">
+              {spent > 0 ? "Left on this card" : "Worth"}
+            </p>
+            <p className="font-display text-5xl text-gold mt-1">{money(card.balance)}</p>
+            {spent > 0 && (
+              <p className="text-xs text-white/50 mt-1">
+                of {money(card.initial)} · {money(spent)} already spent
+              </p>
+            )}
+
+            {card.message && (
+              <p className="mt-6 text-white/85 italic leading-relaxed">&ldquo;{card.message}&rdquo;</p>
+            )}
+            <p className="mt-4 text-sm text-white/60">from {card.buyerName}</p>
+          </div>
+
+          <div className="px-7 pb-8">
+            <div className="rounded-xl bg-white/10 px-4 py-4 text-center">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-white/50">Your code</p>
+              <p className="font-mono text-2xl tracking-[0.15em] mt-1">{card.code}</p>
+            </div>
+            <p className="text-center text-xs text-white/50 mt-3">
+              {state === "active"
+                ? card.expiresAt
+                  ? `Valid until ${card.expiresAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
+                  : "No expiry date"
+                : stateLabel(state)}
+            </p>
+          </div>
+        </div>
+
+        {state === "active" && (
+          <>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 print:hidden">
+              <Link href="/book"
+                className="text-center bg-navy text-white font-semibold rounded-lg px-5 py-3 hover:bg-navy/90">
+                Book a room
+              </Link>
+              <a href={`tel:${s.phone.replace(/\s/g, "")}`}
+                className="text-center border border-navy/25 text-navy font-semibold rounded-lg px-5 py-3 hover:bg-navy/5">
+                Call {s.phone}
+              </a>
+            </div>
+            <ShareCard code={card.code} toName={card.toName} buyerName={card.buyerName}
+              url={`${(s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "")}/gift-cards/${card.code}`}
+              hotel={s.siteName} />
+          </>
+        )}
+
+        <p className="text-xs text-ink/50 mt-6 leading-relaxed">
+          Spend it on a room, dinner in the restaurant, or an occasion with us. Use it all at once
+          or a bit at a time, and whatever is left stays on the card. Read the code out when you
+          book, or give it at reception. Not exchangeable for cash.
+        </p>
+      </div>
+    </section>
+  );
+}

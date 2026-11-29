@@ -453,3 +453,52 @@ model PromoCode {
   note      String  @default("")
   createdAt DateTime @default(now())
 }
+
+// ══════════════════════════ GIFT CARDS ══════════════════════════
+// Bought on the website, sent to someone digitally, spent against a stay or
+// a meal. Money is in pence, like everywhere else.
+
+model GiftCard {
+  id          String   @id @default(cuid())
+  code        String   @unique          // PH-GIFT-XXXXXX
+  initial     Int                       // what was paid, in pence
+  balance     Int                       // what is left, in pence
+  status      String   @default("pending") // pending | active | used | void
+
+  buyerName   String
+  buyerEmail  String
+  toName      String   @default("")
+  toEmail     String   @default("")
+  message     String   @default("")
+  occasion    String   @default("")     // Birthday, Anniversary, Christmas...
+
+  // "now" sends it to the recipient as soon as it is paid for; "self" hands
+  // the buyer the link so they can give it over themselves.
+  delivery    String   @default("now")
+  sendOn      String   @default("")     // YYYY-MM-DD, empty = straight away
+  sentAt      DateTime?
+
+  stripeSessionId String?
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entries GiftCardEntry[]
+
+  @@index([status])
+}
+
+// Every movement on a card, so a balance can always be explained.
+model GiftCardEntry {
+  id         String   @id @default(cuid())
+  giftCardId String
+  amount     Int      // negative spends, positive puts back
+  note       String   @default("")
+  bookingRef String   @default("")
+  byAdmin    String   @default("")
+  createdAt  DateTime @default(now())
+
+  giftCard GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+
+  @@index([giftCardId])
+}
