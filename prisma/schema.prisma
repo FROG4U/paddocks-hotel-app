@@ -372,7 +372,11 @@ model Booking {
   mealTotal     Int   @default(0)
   promoCode     String @default("")
   promoDiscount Int   @default(0)
-  total         Int   @default(0)
+  // A gift card put towards this stay. The money is taken off the card when
+  // the booking is made and put back if it never goes ahead.
+  giftCardCode  String @default("")
+  giftCredit    Int    @default(0)
+  total         Int   @default(0)   // what is actually charged, after both
   breakdownJson String @default("[]") // per-night prices, for the receipt
 
   // pending          = guest is paying, room held until expiresAt

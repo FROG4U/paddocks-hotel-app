@@ -130,3 +130,43 @@ export async function refund(code: string, amount: number, note: string, byAdmin
   });
   return { ok: true as const };
 }
+
+/**
+ * Hand a gift card's money back when a stay does not go ahead.
+ *
+ * Safe to call more than once: an expiring hold, a cancellation and the
+ * Stripe webhook can all fire for the same booking, and the guest should get
+ * their money back once, not three times. The already-done check is the
+ * refund entry itself, so it needs no extra column to keep in step.
+ */
+export async function releaseGiftCredit(bookingId: string, why: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { reference: true, giftCardCode: true, giftCredit: true },
+  });
+  if (!booking?.giftCardCode || booking.giftCredit <= 0) return false;
+
+  const card = await prisma.giftCard.findUnique({
+    where: { code: booking.giftCardCode }, select: { id: true },
+  });
+  if (!card) return false;
+
+  const alreadyBack = await prisma.giftCardEntry.findFirst({
+    where: { giftCardId: card.id, bookingRef: booking.reference, amount: { gt: 0 } },
+  });
+  if (alreadyBack) return false;
+
+  await prisma.giftCard.update({
+    where: { id: card.id },
+    data: { balance: { increment: booking.giftCredit }, status: "active" },
+  });
+  await prisma.giftCardEntry.create({
+    data: {
+      giftCardId: card.id,
+      amount: booking.giftCredit,
+      note: why,
+      bookingRef: booking.reference,
+    },
+  });
+  return true;
+}

@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
     children: Number(body.children) || 0,
     mealPlanId: body.mealPlanId ? String(body.mealPlanId) : null,
     promoCode: body.promoCode ? String(body.promoCode) : null,
+    giftCardCode: body.giftCardCode ? String(body.giftCardCode) : null,
   });
   return NextResponse.json(q, { headers: { "Cache-Control": "no-store" } });
 }

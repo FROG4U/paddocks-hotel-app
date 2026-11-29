@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "./prisma";
 import { currentAdmin, requireOwner } from "./auth";
 import { can } from "./perms";
-import { daysBetween, freeUnits, isDate, newReference, quote, todayUK } from "./booking";
+import { daysBetween, freeUnits, isDate, money, newReference, quote, todayUK } from "./booking";
 import { syncUnit } from "./ical";
 import { capturePayment, getStripe, releasePayment, stripeConfigured } from "./stripe";
 import { saveUploadedImage, UploadError } from "./upload";
@@ -344,12 +344,23 @@ export async function cancelBookingAction(fd: FormData) {
     }
   }
 
+  // Anything paid with a gift card goes back onto the card, since Stripe
+  // only ever had the rest of it.
+  const { releaseGiftCredit } = await import("./gift-cards");
+  const putBack = await releaseGiftCredit(id, "Put back, the stay was cancelled").catch(() => false);
+
   await prisma.booking.update({
     where: { id },
     data: { status: "cancelled", refundedAmount: { increment: refunded }, expiresAt: null },
   });
   // Tell the guest, unless the hotel has chosen to do that themselves.
   if (!on(fd, "silent")) sendBookingCancelled(id, refunded).catch(() => {});
+  if (putBack) {
+    back(`/admin/bookings/${id}`, {
+      cancelled: "1",
+      gift: money(booking!.giftCredit),
+    });
+  }
   revalidatePath("/", "layout");
   back(`/admin/bookings/${id}`, { cancelled: "1" });
 }
@@ -418,6 +429,10 @@ export async function declineBookingAction(fd: FormData) {
     // Releasing can fail if it was already taken; the guest still gets told.
     try { await releasePayment(booking!.stripePaymentId); } catch { /* already settled */ }
   }
+
+  // Turned down, so the gift card goes back to being worth what it was.
+  const { releaseGiftCredit } = await import("./gift-cards");
+  await releaseGiftCredit(id, "Put back, the booking was not accepted").catch(() => {});
 
   await prisma.booking.update({
     where: { id },

@@ -78,7 +78,10 @@ export default async function BookingDetail({ params, searchParams }: {
           ))}
           {b.mealTotal > 0 && <div className="flex justify-between"><span className="text-ink/70">{b.mealPlanName}</span><span>{money(b.mealTotal)}</span></div>}
           {b.promoDiscount > 0 && <div className="flex justify-between text-green-700"><span>Code {b.promoCode}</span><span>-{money(b.promoDiscount)}</span></div>}
-          <div className="flex justify-between border-t border-black/10 pt-2 font-semibold text-navy"><span>Total</span><span>{money(b.total)}</span></div>
+          {b.giftCredit > 0 && <div className="flex justify-between text-green-700"><span>Gift card {b.giftCardCode}</span><span>-{money(b.giftCredit)}</span></div>}
+          <div className="flex justify-between border-t border-black/10 pt-2 font-semibold text-navy">
+            <span>{b.giftCredit > 0 ? "Paid by card" : "Total"}</span><span>{money(b.total)}</span>
+          </div>
           {b.refundedAmount > 0 && <div className="flex justify-between text-accent"><span>Refunded</span><span>-{money(b.refundedAmount)}</span></div>}
           {b.stripePaymentId && (
             <p className="text-xs text-ink/50 pt-2">

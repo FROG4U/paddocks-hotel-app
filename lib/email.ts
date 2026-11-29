@@ -218,7 +218,10 @@ function stayLines(b: NonNullable<BookingWithRoom>, s: { checkInTime: string; ch
     `${b.nights} night${b.nights === 1 ? "" : "s"}, ${b.adults} adult${b.adults === 1 ? "" : "s"}` +
     `${b.children ? ` and ${b.children} child${b.children === 1 ? "" : "ren"}` : ""}<br>` +
     `${b.mealPlanName}<br>` +
-    `Total ${money(b.total)}<br>` +
+    (b.giftCredit > 0
+      ? `Gift card ${b.giftCardCode} &minus;${money(b.giftCredit)}<br>` +
+        `${b.total > 0 ? `Paid by card ${money(b.total)}` : "Paid in full by gift card"}<br>`
+      : `Total ${money(b.total)}<br>`) +
     `Reference <strong>${b.reference}</strong>`,
   ];
 }

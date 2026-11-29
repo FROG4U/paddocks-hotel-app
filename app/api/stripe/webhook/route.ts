@@ -54,6 +54,8 @@ export async function POST(req: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
     const bookingId = session.metadata?.bookingId;
     if (bookingId) {
+      const { releaseGiftCredit } = await import("@/lib/gift-cards");
+      await releaseGiftCredit(bookingId, "Put back, the payment was not finished").catch(() => {});
       await prisma.booking.updateMany({
         where: { id: bookingId, status: "pending" },
         data: { status: "expired", expiresAt: null },
