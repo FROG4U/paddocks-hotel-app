@@ -95,3 +95,30 @@ export async function sendDueGiftCards() {
   });
   for (const c of due) await sendGiftToRecipient(c.id).catch(() => {});
 }
+
+/**
+ * A safety net for the moment after paying.
+ *
+ * The webhook normally activates the card, but it can arrive late or be
+ * missed, and a buyer who has just paid should never be looking at a card
+ * that says it has not been paid for. So when someone opens a pending card
+ * we ask Stripe directly whether that checkout was paid, and if it was, we
+ * activate it here. Activation itself only ever runs once.
+ */
+export async function settlePendingCard(id: string) {
+  const card = await prisma.giftCard.findUnique({ where: { id } });
+  if (!card || card.status !== "pending" || !card.stripeSessionId) return false;
+
+  const { getStripe, stripeConfigured } = await import("./stripe");
+  if (!stripeConfigured()) return false;
+
+  try {
+    const session = await getStripe().checkout.sessions.retrieve(card.stripeSessionId);
+    if (session.payment_status !== "paid") return false;
+  } catch {
+    return false;
+  }
+
+  await activateGiftCard(id);
+  return true;
+}

@@ -18,8 +18,15 @@ export default async function GiftCardPage({
 }) {
   const { code } = await params;
   const { bought } = await searchParams;
-  const [card, s] = await Promise.all([findByCode(code), getSettings()]);
+  let [card, s] = await Promise.all([findByCode(code), getSettings()]);
   if (!card) notFound();
+
+  // Just paid but the webhook has not landed yet: ask Stripe and settle it,
+  // so nobody is left looking at their own present marked unpaid.
+  if (card.status === "pending") {
+    const { settlePendingCard } = await import("@/lib/gift-card-flow");
+    if (await settlePendingCard(card.id)) card = (await findByCode(code))!;
+  }
 
   const state = cardState(card);
   const spent = card.initial - card.balance;
