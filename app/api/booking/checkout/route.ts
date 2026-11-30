@@ -60,16 +60,9 @@ export async function POST(req: NextRequest) {
     children: Number(body.children) || 0,
     mealPlanId: body.mealPlanId ? String(body.mealPlanId) : null,
     promoCode: body.promoCode ? String(body.promoCode) : null,
-    giftCardCode: body.giftCardCode ? String(body.giftCardCode) : null,
   };
   const q = await quote(input);
   if (!q.ok) return NextResponse.json({ error: q.error });
-  // A gift card the guest thinks they are using but cannot: stop here rather
-  // than quietly charging them the full amount.
-  if (q.giftError) return NextResponse.json({ error: q.giftError });
-
-  // Only a stay with something left to pay needs card payments switched on.
-  // One paid for entirely by a gift card does not touch Stripe.
   if (q.total > 0 && !stripeConfigured()) {
     return NextResponse.json({
       error: `Online payment is not switched on yet. Please call us on ${settings?.phone || "the hotel"} to book.`,
@@ -124,8 +117,6 @@ export async function POST(req: NextRequest) {
         roomTotal: q.roomTotal,
         mealTotal: q.mealTotal,
         promoCode: q.promoCode,
-        giftCardCode: q.giftCardCode,
-        giftCredit: q.giftCredit,
         promoDiscount: q.promoDiscount,
         total: q.total,
         breakdownJson: JSON.stringify(q.breakdown),
@@ -139,25 +130,6 @@ export async function POST(req: NextRequest) {
   }).catch(() => null);
   if (!booking) {
     return NextResponse.json({ error: "Sorry, that room has just been booked. Please choose other dates." });
-  }
-
-  // Now take it off the gift card. Done after the room is secured and as one
-  // atomic step, so the same card cannot pay for two stays at once. If it
-  // fails, the booking is dropped rather than letting the guest through
-  // without the money being accounted for.
-  if (booking.giftCardCode && booking.giftCredit > 0) {
-    const { spend } = await import("@/lib/gift-cards");
-    const taken = await spend(booking.giftCardCode, booking.giftCredit, {
-      note: `Towards ${booking.nights} night${booking.nights === 1 ? "" : "s"}`,
-      bookingRef: booking.reference,
-    });
-    if (!taken.ok) {
-      await prisma.booking.update({
-        where: { id: booking.id },
-        data: { status: "expired", expiresAt: null, giftCardCode: "", giftCredit: 0 },
-      }).catch(() => {});
-      return NextResponse.json({ error: taken.error });
-    }
   }
 
   const origin = siteOrigin(req, settings?.siteUrl || "");

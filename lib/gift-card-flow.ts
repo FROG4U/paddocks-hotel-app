@@ -36,7 +36,7 @@ export async function activateGiftCard(id: string) {
           ? `We have sent it to ${card.toName} at ${card.toEmail}.`
           : `It is yours to pass on to ${card.toName} whenever you like, using the link below.`
         : "Use the link below whenever you would like to pass it on.",
-      `The code is <strong>${card.code}</strong>. It can be used towards a room, a meal or an event, and is valid for two years.`,
+      `The code is <strong>${card.code}</strong>. It can be used towards a room, a meal or an event, is used in one go with no change given, and is valid for two years.`,
     ],
     button: { label: "Open the gift card", url: link },
   }).catch(() => {});
@@ -73,6 +73,7 @@ export async function sendGiftToRecipient(id: string) {
       `${card.buyerName} has bought you a <strong>${money(card.initial)}</strong> gift card for ${hotel}, in the Wye Valley.`,
       card.message ? `<em>"${card.message}"</em>` : "",
       `Spend it on a room, dinner in the restaurant, or an occasion of your own. Your code is <strong>${card.code}</strong>.`,
+      `It is used in one go and no change is given, so save it for a bill of at least ${money(card.initial)}.`,
       `Book at ${base}, or call ${s?.phone || ""} and read the code out. It is valid for two years.`,
     ].filter(Boolean),
     button: { label: "See your gift card", url: `${base}/gift-cards/${card.code}` },

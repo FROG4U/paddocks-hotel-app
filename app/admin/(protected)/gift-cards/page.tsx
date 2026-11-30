@@ -45,7 +45,7 @@ export default async function GiftCardsAdminPage({
     <>
       <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Gift Cards</h1>
       <p className="text-ink/60 mb-6">
-        Bought on the website or sold here. Take money off one when a guest uses it.
+        Bought on the website or sold here. Each card is used in one go, with no change given.
       </p>
 
       <SavedBanner show={!!sp.ok} text={sp.ok} />
@@ -81,19 +81,20 @@ export default async function GiftCardsAdminPage({
 
       {/* Using one */}
       <Card title="A guest is using a gift card">
+        <p className="text-sm text-ink/60 -mt-1">
+          A card is used in one go and no change is given, so there is no amount to type.
+          The whole value comes off their bill.
+        </p>
         <form action={redeemGiftCardAction} className="grid gap-3 sm:grid-cols-4 sm:items-end">
           <div className="sm:col-span-2">
             <Text label="Their code" name="code" placeholder="PH-GIFT-K3Q9AX" required
-              hint="Type it as they read it out. Dashes do not matter." />
+              hint="Type it as they read it out, or scan the QR on their card. Dashes do not matter." />
           </div>
-          <Text label="How much to take off" name="amount" placeholder="104.00" required />
+          <Text label="Booking reference (optional)" name="bookingRef" placeholder="PH-7K3Q9A" />
           <button className="bg-navy text-white font-semibold rounded-md px-5 py-2.5 hover:bg-navy/90">
-            Take it off
+            Use the whole card
           </button>
-          <div className="sm:col-span-2">
-            <Text label="Booking reference (optional)" name="bookingRef" placeholder="PH-7K3Q9A" />
-          </div>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-4">
             <Text label="What for (optional)" name="note" placeholder="Two nights, Standard Double" />
           </div>
         </form>
@@ -200,23 +201,23 @@ export default async function GiftCardsAdminPage({
                       <form action={redeemGiftCardAction}
                         className="rounded-lg border border-navy/20 bg-navy/[0.03] p-3">
                         <p className="text-xs font-semibold uppercase tracking-wide text-navy/70 mb-2">
-                          Use this card - {money(c.balance)} available
+                          Use this card - the whole {money(c.balance)}
                         </p>
                         <input type="hidden" name="code" value={c.code} />
                         <div className="flex flex-wrap items-end gap-2">
-                          <div className="w-28">
-                            <Text label="Amount" name="amount" placeholder={(c.balance / 100).toFixed(2)} required />
-                          </div>
-                          <div className="w-32">
+                          <div className="w-36">
                             <Text label="Booking ref" name="bookingRef" placeholder="PH-7K3Q9A" />
                           </div>
                           <div className="flex-1 min-w-[150px]">
                             <Text label="What for" name="note" placeholder="Two nights, dinner" />
                           </div>
                           <button className="bg-navy text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-navy/90">
-                            Take it off
+                            Use the whole card
                           </button>
                         </div>
+                        <p className="text-[11px] text-ink/50 mt-2">
+                          No change is given, so only do this once they are spending at least {money(c.balance)}.
+                        </p>
                       </form>
                     )}
 
@@ -241,20 +242,19 @@ export default async function GiftCardsAdminPage({
                       </form>
                     </div>
 
-                    {c.balance < c.initial && c.status !== "void" && (
+                    {c.status === "used" && (
                       <form action={refundGiftCardAction} className="flex flex-wrap items-end gap-2 pt-2 border-t border-black/10">
                         <input type="hidden" name="code" value={c.code} />
-                        <div className="w-32">
-                          <Text label="Put back" name="amount" placeholder="25.00" />
-                        </div>
-                        <div className="flex-1 min-w-[160px]">
-                          <Text label="Why" name="note" placeholder="Stay cancelled" />
+                        <div className="flex-1 min-w-[180px]">
+                          <Text label="Marked used by mistake?" name="note" placeholder="Why you are putting it back"
+                            hint="This puts the card back to its full value. It is a correction, not change." />
                         </div>
                         <button className="text-xs font-semibold border border-navy/25 text-navy rounded px-3 py-2 hover:bg-navy/5">
-                          Put it back
+                          Put the card back
                         </button>
                       </form>
                     )}
+
                   </div>
                 </details>
               </li>

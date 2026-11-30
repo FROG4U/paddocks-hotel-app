@@ -66,67 +66,64 @@ export async function findByCode(raw: string) {
 }
 
 /**
- * Take money off a card.
+ * Use a card up.
  *
- * Done as one conditional update rather than read-then-write, so two people
- * spending the same card at the same moment cannot both succeed.
+ * The hotel's rule is one card, one go: the whole value is spent at once and
+ * no change is given. So there is no amount to type, which also removes the
+ * commonest way to get this wrong at a busy desk.
+ *
+ * Done as one conditional update rather than read-then-write, so the same
+ * card cannot be used twice at the same moment.
  */
-export async function spend(
+export async function useUpCard(
   code: string,
-  amount: number,
   opts: { note?: string; bookingRef?: string; byAdmin?: string } = {}
-): Promise<{ ok: true; left: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; spent: number } | { ok: false; error: string }> {
   const card = await prisma.giftCard.findUnique({ where: { code: normaliseCode(code) } });
   if (!card) return { ok: false, error: "No gift card with that code." };
 
   const state = cardState(card);
   if (state !== "active") return { ok: false, error: `That card is ${stateLabel(state).toLowerCase()}.` };
-  if (amount <= 0) return { ok: false, error: "Enter how much to take off the card." };
-  if (amount > card.balance) {
-    return { ok: false, error: `That card only has ${money(card.balance)} left on it.` };
-  }
 
+  const spent = card.balance;
   const done = await prisma.giftCard.updateMany({
-    where: { id: card.id, status: "active", balance: { gte: amount } },
-    data: { balance: { decrement: amount } },
+    where: { id: card.id, status: "active", balance: spent },
+    data: { balance: 0, status: "used" },
   });
-  if (done.count === 0) return { ok: false, error: "That card was just used elsewhere. Check the balance." };
+  if (done.count === 0) return { ok: false, error: "That card was just used elsewhere. Check it again." };
 
   await prisma.giftCardEntry.create({
     data: {
       giftCardId: card.id,
-      amount: -amount,
-      note: opts.note || "Spent at the hotel",
+      amount: -spent,
+      note: opts.note || "Used at the hotel",
       bookingRef: opts.bookingRef || "",
       byAdmin: opts.byAdmin || "",
     },
   });
-
-  const left = card.balance - amount;
-  if (left <= 0) {
-    await prisma.giftCard.update({ where: { id: card.id }, data: { status: "used" } });
-  }
-  return { ok: true, left };
+  return { ok: true, spent };
 }
 
-/** Put money back, for a cancelled stay or a mistake at the desk. */
-export async function refund(code: string, amount: number, note: string, byAdmin: string) {
+/**
+ * Undo a card that was marked used by mistake.
+ *
+ * This is a correction, not change and not a refund: it puts the card back
+ * exactly as it was, whole.
+ */
+export async function undoUse(code: string, note: string, byAdmin: string) {
   const card = await prisma.giftCard.findUnique({ where: { code: normaliseCode(code) } });
   if (!card) return { ok: false as const, error: "No gift card with that code." };
-  if (amount <= 0) return { ok: false as const, error: "Enter an amount." };
-  if (card.balance + amount > card.initial) {
-    return { ok: false as const, error: `That would put the card above the ${money(card.initial)} it was bought for.` };
+  if (card.status !== "used") {
+    return { ok: false as const, error: "That card has not been used, so there is nothing to undo." };
   }
 
+  const back = card.initial - card.balance;
   await prisma.giftCard.update({
     where: { id: card.id },
-    data: {
-      balance: { increment: amount },
-      status: card.status === "used" ? "active" : card.status,
-    },
+    data: { balance: card.initial, status: "active" },
   });
   await prisma.giftCardEntry.create({
-    data: { giftCardId: card.id, amount, note: note || "Put back", byAdmin },
+    data: { giftCardId: card.id, amount: back, note: note || "Marked used by mistake, put back", byAdmin },
   });
   return { ok: true as const };
 }

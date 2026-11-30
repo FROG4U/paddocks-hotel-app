@@ -202,7 +202,6 @@ export type QuoteInput = {
   children: number;
   mealPlanId?: string | null;
   promoCode?: string | null;
-  giftCardCode?: string | null;
 };
 
 export type Quote = {
@@ -216,18 +215,13 @@ export type Quote = {
   mealTotal: number;
   promoCode: string;
   promoDiscount: number;
-  giftCardCode: string;
-  giftCredit: number;
-  giftError?: string;
-  giftBalanceLeft: number;  // what would still be on the card afterwards
-  total: number;            // what is left to pay on the card
+  total: number;
   available: number;
 };
 
 const EMPTY: Omit<Quote, "ok" | "error"> = {
   nights: 0, breakdown: [], roomTotal: 0, mealPlanName: "Room only", mealTotal: 0,
-  promoCode: "", promoDiscount: 0, giftCardCode: "", giftCredit: 0, giftBalanceLeft: 0,
-  total: 0, available: 0,
+  promoCode: "", promoDiscount: 0, total: 0, available: 0,
 };
 
 /** The full price of a stay, and whether a room is free for it. */
@@ -285,39 +279,17 @@ export async function quote(input: QuoteInput): Promise<Quote> {
     }
   }
 
-  // A gift card pays off whatever is left after any discount. It is only
-  // read here; the money comes off the card when the booking is made.
   const afterPromo = Math.max(0, roomTotal + mealTotal - promoDiscount);
-  let giftCardCode = "";
-  let giftCredit = 0;
-  let giftBalanceLeft = 0;
-  let giftError: string | undefined;
-  const giftRaw = (input.giftCardCode || "").trim();
-  if (giftRaw) {
-    const { cardState, findByCode, stateLabel } = await import("./gift-cards");
-    const card = await findByCode(giftRaw);
-    if (!card) giftError = "We cannot find a gift card with that code.";
-    else {
-      const state = cardState(card);
-      if (state !== "active") giftError = `That gift card is ${stateLabel(state).toLowerCase()}.`;
-      else {
-        giftCardCode = card.code;
-        giftCredit = Math.min(card.balance, afterPromo);
-        giftBalanceLeft = card.balance - giftCredit;
-      }
-    }
-  }
 
   const available = (await freeUnits(roomId, checkIn, checkOut)).length;
-  const total = Math.max(0, afterPromo - giftCredit);
+  const total = afterPromo;
 
   return {
     ok: available > 0,
     error: available > 0 ? undefined : "Sorry, that room is fully booked for those dates.",
-    promoError, giftError,
+    promoError,
     nights, breakdown, roomTotal, mealPlanName, mealTotal,
-    promoCode, promoDiscount, giftCardCode, giftCredit, giftBalanceLeft,
-    total, available,
+    promoCode, promoDiscount, total, available,
   };
 }
 

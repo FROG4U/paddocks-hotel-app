@@ -17,9 +17,7 @@ type Quote = {
   ok: boolean; error?: string; promoError?: string; nights: number;
   breakdown: { date: string; price: number; base: number; rule: string }[];
   roomTotal: number; mealPlanName: string; mealTotal: number;
-  promoCode: string; promoDiscount: number;
-  giftCardCode: string; giftCredit: number; giftBalanceLeft: number; giftError?: string;
-  total: number; available: number;
+  promoCode: string; promoDiscount: number; total: number; available: number;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -67,8 +65,6 @@ export default function BookingWidget({
   const [children, setChildren] = useState(0);
   const [mealPlanId, setMealPlanId] = useState<string>("");
   const [promoInput, setPromoInput] = useState("");
-  const [giftInput, setGiftInput] = useState("");
-  const [gift, setGift] = useState("");
   const [promo, setPromo] = useState("");
 
   const [q, setQ] = useState<Quote | null>(null);
@@ -158,7 +154,7 @@ export default function BookingWidget({
         const res = await fetch("/api/booking/quote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ room: roomSlug, checkIn, checkOut, adults, children, mealPlanId, promoCode: promo, giftCardCode: gift }),
+          body: JSON.stringify({ room: roomSlug, checkIn, checkOut, adults, children, mealPlanId, promoCode: promo }),
         });
         const data = await res.json();
         if (!stale) setQ(data);
@@ -180,7 +176,6 @@ export default function BookingWidget({
         body: JSON.stringify({
           room: roomSlug, checkIn, checkOut, adults, children, mealPlanId,
           promoCode: q.promoCode || promo,
-          giftCardCode: q.giftCardCode || gift,
           guestName: guest.name, guestEmail: guest.email, guestPhone: guest.phone, notes: guest.notes,
           acceptedTerms, marketingOptIn,
         }),
@@ -364,26 +359,6 @@ export default function BookingWidget({
             {q?.promoCode && <p className="text-xs text-green-700 mt-1">{q.promoCode} applied.</p>}
           </div>
 
-          <div>
-            <p className="text-sm font-medium text-navy mb-2">Gift card</p>
-            <div className="flex gap-2">
-              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value.toUpperCase())}
-                placeholder="PH-GIFT-XXXXXX"
-                className="flex-1 border border-black/15 rounded-sm px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-navy" />
-              <button type="button" onClick={() => setGift(giftInput.trim())}
-                className="border border-navy text-navy text-sm font-semibold rounded-sm px-4 hover:bg-navy hover:text-white">
-                Apply
-              </button>
-            </div>
-            {gift && q?.giftError && <p className="text-xs text-red-700 mt-1">{q.giftError}</p>}
-            {q?.giftCardCode && (
-              <p className="text-xs text-green-700 mt-1">
-                {q.giftCardCode} applied.
-                {q.giftBalanceLeft > 0 && ` ${money(q.giftBalanceLeft)} will be left on it.`}
-              </p>
-            )}
-          </div>
-
           {/* Price */}
           <div className="border-t border-black/10 pt-4 text-sm space-y-1.5">
             {!checkIn && <p className="text-ink/60">Pick an arrival date on the calendar.</p>}
@@ -398,18 +373,10 @@ export default function BookingWidget({
                 )}
                 {q.mealTotal > 0 && <Line label={q.mealPlanName} value={money(q.mealTotal)} />}
                 {q.promoDiscount > 0 && <Line label={`Code ${q.promoCode}`} value={`-${money(q.promoDiscount)}`} good />}
-                {q.giftCredit > 0 && <Line label={`Gift card ${q.giftCardCode}`} value={`-${money(q.giftCredit)}`} good />}
                 <div className="flex justify-between items-baseline pt-2 border-t border-black/10 mt-2">
-                  <span className="font-semibold text-navy">
-                    {q.giftCredit > 0 ? "Left to pay" : "Total"}
-                  </span>
+                  <span className="font-semibold text-navy">Total</span>
                   <span className="font-display text-2xl text-navy">{money(q.total)}</span>
                 </div>
-                {q.giftCredit > 0 && q.total === 0 && (
-                  <p className="text-xs text-green-700">
-                    Your gift card covers the whole stay, so there is nothing to pay now.
-                  </p>
-                )}
               </>
             )}
             {quoting && <p className="text-xs text-ink/40">Updating price...</p>}

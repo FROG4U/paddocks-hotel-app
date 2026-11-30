@@ -61,14 +61,16 @@ export default async function GiftCardsPage() {
             <li className="flex gap-3">
               <span className="font-display text-xl text-gold">3</span>
               <span>
-                They spend it on a room, a meal or an event, all at once or a bit at a time. Any
-                balance stays on the card.
+                They spend it on a room, a meal or an event. A card is used in one go, so it is
+                worth choosing an amount that suits what they are likely to spend.
               </span>
             </li>
           </ol>
           <p className="text-sm text-ink/55 mt-6">
-            Gift cards are valid for two years from the day they are bought. They cannot be
-            exchanged for cash. To buy one over the phone, call{" "}
+            <strong className="text-ink/75">Please note:</strong> a gift card is used in one go
+            and no change is given, so if the bill comes to less than the card, the difference is
+            not refunded or carried over. Cards are valid for two years from the day they are
+            bought and cannot be exchanged for cash. To buy one over the phone, call{" "}
             <a href={`tel:${s.phone.replace(/\s/g, "")}`} className="underline">{s.phone}</a>.
           </p>
         </div>

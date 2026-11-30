@@ -143,9 +143,10 @@ export default async function GiftCardPage({
         )}
 
         <p className="text-xs text-ink/50 mt-6 leading-relaxed">
-          Spend it on a room, dinner in the restaurant, or an occasion with us. Use it all at once
-          or a bit at a time, and whatever is left stays on the card. Read the code out when you
-          book, or give it at reception. Not exchangeable for cash.
+          Spend it on a room, dinner in the restaurant, or an occasion with us. Hand it in at
+          reception or read the code out when you book, and show the QR code above. The card is
+          used in one go and no change is given, so use it against a bill of at least this much.
+          Not exchangeable for cash.
         </p>
       </div>
     </section>

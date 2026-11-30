@@ -7,7 +7,7 @@ import { currentAdmin } from "./auth";
 import { can } from "./perms";
 import { money } from "./booking";
 import {
-  EXPIRY_MONTHS, MAX, MIN, newGiftCode, normaliseCode, refund, spend,
+  EXPIRY_MONTHS, MAX, MIN, newGiftCode, normaliseCode, undoUse, useUpCard,
 } from "./gift-cards";
 import { sendGiftToRecipient } from "./gift-card-flow";
 
@@ -68,30 +68,32 @@ export async function issueGiftCardAction(fd: FormData) {
   back(`${money(amount)} gift card created: ${card.code}.`);
 }
 
-/** Take money off at the desk, against a stay or a meal. */
+/**
+ * A guest is using their card. One card, one go: the whole value goes, and
+ * no change is given, so there is no amount to enter.
+ */
 export async function redeemGiftCardAction(fd: FormData) {
   const me = await gate();
   const code = normaliseCode(str(fd, "code"));
-  const amount = pence(fd, "amount");
 
-  const res = await spend(code, amount, {
-    note: str(fd, "note") || "Spent at the hotel",
+  const res = await useUpCard(code, {
+    note: str(fd, "note") || "Used at the hotel",
     bookingRef: str(fd, "bookingRef"),
     byAdmin: me.name || me.email,
   });
   revalidatePath("/admin/gift-cards");
   if (!res.ok) back(res.error, "error");
-  back(`${money(amount)} taken off ${code}. ${money((res as { left: number }).left)} left.`);
+  back(`${code} used. ${money((res as { spent: number }).spent)} off the bill. The card is now spent.`);
 }
 
-/** Put money back after a cancellation or a mistake. */
+/** Put a card back after it was marked used by mistake. Not a refund. */
 export async function refundGiftCardAction(fd: FormData) {
   const me = await gate();
   const code = normaliseCode(str(fd, "code"));
-  const res = await refund(code, pence(fd, "amount"), str(fd, "note"), me.name || me.email);
+  const res = await undoUse(code, str(fd, "note"), me.name || me.email);
   revalidatePath("/admin/gift-cards");
   if (!res.ok) back(res.error, "error");
-  back(`Put back onto ${code}.`);
+  back(`${code} is back to its full value and can be used again.`);
 }
 
 /** Stop a card being used, for a lost code or a disputed payment. */
