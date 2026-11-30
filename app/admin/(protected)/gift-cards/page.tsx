@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { money } from "@/lib/booking";
 import { stripeConfigured } from "@/lib/stripe";
 import { emailConfigured } from "@/lib/email";
-import { AMOUNTS, OCCASIONS, cardState, stateLabel } from "@/lib/gift-cards";
+import { AMOUNTS, MAX, MIN, OCCASIONS, cardState, stateLabel } from "@/lib/gift-cards";
 import {
   issueGiftCardAction, redeemGiftCardAction, refundGiftCardAction,
   resendGiftCardAction, voidGiftCardAction,
@@ -19,6 +20,13 @@ const PILL: Record<string, string> = {
   expired: "bg-black/[0.06] text-ink/55",
 };
 
+const TABS = [
+  { key: "inuse", label: "In use" },
+  { key: "spent", label: "Spent & cancelled" },
+  { key: "sell", label: "Sell a card" },
+  { key: "settings", label: "Settings" },
+];
+
 function day(d: Date) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
@@ -26,16 +34,20 @@ function day(d: Date) {
 export default async function GiftCardsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; tab?: string }>;
 }) {
   const sp = await searchParams;
+  const tab = ["spent", "sell", "settings"].includes(sp.tab || "") ? sp.tab! : "inuse";
   const cards = await prisma.giftCard.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
     include: { entries: { orderBy: { createdAt: "desc" }, take: 8 } },
   });
 
-  const live = cards.filter((c) => cardState(c) === "active");
+  const live = cards.filter((c) => ["active", "pending"].includes(cardState(c)));
+  const shown = tab === "spent"
+    ? cards.filter((c) => !["active", "pending"].includes(cardState(c)))
+    : live;
   const owed = live.reduce((sum, c) => sum + c.balance, 0);
   const soldThisYear = cards
     .filter((c) => c.status !== "pending" && c.status !== "void" && c.createdAt.getFullYear() === new Date().getFullYear())
@@ -44,26 +56,31 @@ export default async function GiftCardsAdminPage({
   return (
     <>
       <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Gift Cards</h1>
-      <p className="text-ink/60 mb-6">
-        Bought on the website or sold here. Each card is used in one go, with no change given.
+      <p className="text-ink/60 mb-5">
+        Each card is used in one go, with no change given.
       </p>
 
       <SavedBanner show={!!sp.ok} text={sp.ok} />
       <ErrorBanner message={sp.error} />
 
-      {!stripeConfigured() && (
-        <div className="mb-6 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-sm px-4 py-3">
-          Card payments are not connected, so nobody can buy a gift card on the website yet. The
-          page tells them to ring you, and you can still sell one below.
-        </div>
-      )}
-      {!emailConfigured() && (
-        <div className="mb-6 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-sm px-4 py-3">
-          Email is not sending yet, so gift cards cannot be emailed out. Open a card below and send
-          the guest its link yourself.
-        </div>
-      )}
+      <div className="flex gap-1 mb-6 text-sm overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0
+                      [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {TABS.map((t) => (
+          <Link key={t.key} href={`/admin/gift-cards${t.key === "inuse" ? "" : `?tab=${t.key}`}`}
+            className={`flex-none whitespace-nowrap px-3.5 py-2 rounded-md ${
+              tab === t.key ? "bg-navy text-white font-medium" : "text-ink/60 hover:text-navy"
+            }`}>
+            {t.label}
+            {t.key === "inuse" && live.length > 0 && (
+              <span className={`ml-1.5 ${tab === t.key ? "text-white/70" : "text-ink/40"}`}>
+                {live.length}
+              </span>
+            )}
+          </Link>
+        ))}
+      </div>
 
+      {(tab === "inuse" || tab === "spent") && (
       <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-7">
         <div className="bg-white rounded-xl border border-black/10 p-3 sm:p-5">
           <p className="text-xl sm:text-3xl font-display text-navy">{live.length}</p>
@@ -78,8 +95,9 @@ export default async function GiftCardsAdminPage({
           <p className="text-[11px] sm:text-sm text-ink/60 mt-0.5 leading-snug">sold this year</p>
         </div>
       </div>
+      )}
 
-      {/* Using one */}
+      {tab === "inuse" && (
       <Card title="A guest is using a gift card">
         <p className="text-sm text-ink/60 -mt-1">
           A card is used in one go and no change is given, so there is no amount to type.
@@ -99,8 +117,9 @@ export default async function GiftCardsAdminPage({
           </div>
         </form>
       </Card>
+      )}
 
-      {/* Selling one */}
+      {tab === "sell" && (
       <Card title="Sell a gift card here">
         <form action={issueGiftCardAction} className="grid gap-3 sm:grid-cols-2">
           <Text label="Amount" name="amount" required
@@ -128,16 +147,22 @@ export default async function GiftCardsAdminPage({
           </div>
         </form>
       </Card>
+      )}
 
-      {/* Every card */}
-      <h2 className="font-display text-xl text-navy mt-8 mb-3">All gift cards ({cards.length})</h2>
-      {cards.length === 0 ? (
+      {(tab === "inuse" || tab === "spent") && (
+      <>
+      <h2 className="font-display text-xl text-navy mt-8 mb-3">
+        {tab === "inuse" ? `Cards in use (${shown.length})` : `Spent and cancelled (${shown.length})`}
+      </h2>
+      {shown.length === 0 ? (
         <p className="text-sm text-ink/50 bg-white rounded-xl border border-black/10 p-6">
-          None yet.
+          {tab === "inuse"
+            ? "No cards waiting to be used."
+            : "Nothing here yet. Cards appear once they have been used or cancelled."}
         </p>
       ) : (
         <ul className="bg-white rounded-xl border border-black/10 divide-y divide-black/5 overflow-hidden">
-          {cards.map((c) => {
+          {shown.map((c) => {
             const state = cardState(c);
             return (
               <li key={c.id}>
@@ -261,6 +286,51 @@ export default async function GiftCardsAdminPage({
             );
           })}
         </ul>
+      )}
+      </>
+      )}
+
+      {tab === "settings" && (
+        <>
+          {!stripeConfigured() && (
+            <div className="mb-5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-sm px-4 py-3">
+              Card payments are not connected, so nobody can buy a gift card on the website. The
+              page tells them to ring you, and you can still sell one from the Sell a card tab.
+            </div>
+          )}
+          {!emailConfigured() && (
+            <div className="mb-5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-sm px-4 py-3">
+              Email is not sending, so gift cards cannot be emailed out. Open a card and send the
+              guest its link yourself.
+            </div>
+          )}
+          {stripeConfigured() && emailConfigured() && (
+            <div className="mb-5 rounded-md bg-green-50 border border-green-300 text-green-900 text-sm px-4 py-3">
+              Card payments and email are both connected, so gift cards can be bought on the
+              website and are emailed out on their own.
+            </div>
+          )}
+
+          <Card title="How gift cards work here">
+            <ul className="text-sm text-ink/75 space-y-2 list-disc pl-5">
+              <li>A card is used in one go. No change is given and nothing is carried over.</li>
+              <li>Guests hand them in at reception. A card cannot be applied to an online booking.</li>
+              <li>Cards last two years from the day they are bought.</li>
+              <li>
+                Amounts offered on the website: {AMOUNTS.map((a) => `£${a / 100}`).join(", ")}, or
+                any amount from {money(MIN)} to {money(MAX)}.
+              </li>
+              <li>
+                A card only becomes usable once its payment has cleared, so a code cannot be taken
+                from an abandoned checkout.
+              </li>
+            </ul>
+            <p className="text-xs text-ink/50">
+              These rules appear on the page where cards are bought, on the card itself, and in
+              both emails, so a guest reads them before paying.
+            </p>
+          </Card>
+        </>
       )}
     </>
   );
