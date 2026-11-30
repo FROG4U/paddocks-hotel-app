@@ -70,7 +70,10 @@ export default function BookingWidget({
   const [q, setQ] = useState<Quote | null>(null);
   const [quoting, setQuoting] = useState(false);
 
-  const [guest, setGuest] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [guest, setGuest] = useState({
+    name: "", email: "", phone: "", notes: "",
+    address1: "", address2: "", town: "", postcode: "", country: "United Kingdom",
+  });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
@@ -177,6 +180,8 @@ export default function BookingWidget({
           room: roomSlug, checkIn, checkOut, adults, children, mealPlanId,
           promoCode: q.promoCode || promo,
           guestName: guest.name, guestEmail: guest.email, guestPhone: guest.phone, notes: guest.notes,
+          guestAddress1: guest.address1, guestAddress2: guest.address2,
+          guestTown: guest.town, guestPostcode: guest.postcode, guestCountry: guest.country,
           acceptedTerms, marketingOptIn,
         }),
       });
@@ -389,8 +394,24 @@ export default function BookingWidget({
                 onChange={(e) => setGuest({ ...guest, name: e.target.value })} className={field} />
               <input required type="email" placeholder="Email" value={guest.email} autoComplete="email"
                 onChange={(e) => setGuest({ ...guest, email: e.target.value })} className={field} />
-              <input placeholder="Phone (optional)" value={guest.phone} autoComplete="tel"
+              <input required placeholder="Phone" value={guest.phone} autoComplete="tel"
                 onChange={(e) => setGuest({ ...guest, phone: e.target.value })} className={field} />
+
+              {/* Home address. The autocomplete names matter: they let a phone
+                  or browser fill the whole lot in one tap. */}
+              <input required placeholder="Address" value={guest.address1} autoComplete="address-line1"
+                onChange={(e) => setGuest({ ...guest, address1: e.target.value })} className={field} />
+              <input placeholder="Address line 2 (optional)" value={guest.address2} autoComplete="address-line2"
+                onChange={(e) => setGuest({ ...guest, address2: e.target.value })} className={field} />
+              <div className="grid grid-cols-2 gap-3">
+                <input required placeholder="Town or city" value={guest.town} autoComplete="address-level2"
+                  onChange={(e) => setGuest({ ...guest, town: e.target.value })} className={field} />
+                <input required placeholder="Postcode" value={guest.postcode} autoComplete="postal-code"
+                  onChange={(e) => setGuest({ ...guest, postcode: e.target.value.toUpperCase() })} className={field} />
+              </div>
+              <input placeholder="Country" value={guest.country} autoComplete="country-name"
+                onChange={(e) => setGuest({ ...guest, country: e.target.value })} className={field} />
+
               <textarea placeholder="Anything we should know? (optional)" rows={2} value={guest.notes}
                 onChange={(e) => setGuest({ ...guest, notes: e.target.value })} className={field} />
 

@@ -38,9 +38,18 @@ export async function POST(req: NextRequest) {
   const guestName = String(body.guestName || "").trim().slice(0, 120);
   const guestEmail = String(body.guestEmail || "").trim().slice(0, 200);
   const guestPhone = String(body.guestPhone || "").trim().slice(0, 40);
+  const guestAddress1 = String(body.guestAddress1 || "").trim().slice(0, 160);
+  const guestAddress2 = String(body.guestAddress2 || "").trim().slice(0, 160);
+  const guestTown = String(body.guestTown || "").trim().slice(0, 80);
+  const guestPostcode = String(body.guestPostcode || "").trim().slice(0, 16).toUpperCase();
+  const guestCountry = String(body.guestCountry || "").trim().slice(0, 60) || "United Kingdom";
   const notes = String(body.notes || "").trim().slice(0, 1500);
   if (!guestName) return NextResponse.json({ error: "Please enter your name." });
   if (!EMAIL_RE.test(guestEmail)) return NextResponse.json({ error: "Please enter a valid email address." });
+  if (!guestPhone) return NextResponse.json({ error: "Please enter a phone number, so we can reach you about your stay." });
+  if (!guestAddress1) return NextResponse.json({ error: "Please enter your address." });
+  if (!guestTown) return NextResponse.json({ error: "Please enter your town or city." });
+  if (!guestPostcode) return NextResponse.json({ error: "Please enter your postcode." });
 
   if (settings && !settings.bookingOpen) {
     return NextResponse.json({ error: settings.bookingClosedNote });
@@ -114,6 +123,7 @@ export async function POST(req: NextRequest) {
         mealPlanId: input.mealPlanId,
         mealPlanName: q.mealPlanName,
         guestName, guestEmail, guestPhone, notes,
+        guestAddress1, guestAddress2, guestTown, guestPostcode, guestCountry,
         roomTotal: q.roomTotal,
         mealTotal: q.mealTotal,
         promoCode: q.promoCode,

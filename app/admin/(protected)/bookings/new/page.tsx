@@ -74,6 +74,9 @@ export default async function NewPhoneBooking({ searchParams }: { searchParams: 
             <label className="block text-sm"><span className="block font-medium text-navy mb-1">Name</span><input name="guestName" required className={input} /></label>
             <label className="block text-sm"><span className="block font-medium text-navy mb-1">Phone</span><input name="guestPhone" className={input} /></label>
             <label className="block text-sm sm:col-span-2"><span className="block font-medium text-navy mb-1">Email</span><input type="email" name="guestEmail" className={input} /></label>
+            <label className="block text-sm sm:col-span-2"><span className="block font-medium text-navy mb-1">Address</span><input name="guestAddress1" placeholder="House and street" className={input} /></label>
+            <label className="block text-sm"><span className="block font-medium text-navy mb-1">Town or city</span><input name="guestTown" className={input} /></label>
+            <label className="block text-sm"><span className="block font-medium text-navy mb-1">Postcode</span><input name="guestPostcode" className={input} /></label>
             <label className="block text-sm sm:col-span-2"><span className="block font-medium text-navy mb-1">Notes</span><textarea name="notes" rows={3} className={input} /></label>
           </div>
         </Card>

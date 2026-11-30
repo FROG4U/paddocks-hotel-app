@@ -59,6 +59,18 @@ export default async function BookingDetail({ params, searchParams }: {
           <Item k="Meals" v={b.mealPlanName} />
           <Item k="Email" v={b.guestEmail ? <a href={`mailto:${b.guestEmail}`} className="underline">{b.guestEmail}</a> : "-"} />
           <Item k="Phone" v={b.guestPhone ? <a href={`tel:${b.guestPhone.replace(/\s/g, "")}`} className="underline">{b.guestPhone}</a> : "-"} />
+          <Item k="Address" v={
+            [b.guestAddress1, b.guestAddress2, b.guestTown, b.guestPostcode, b.guestCountry]
+              .map((l) => l.trim()).filter(Boolean).length === 0
+              ? "-"
+              : (
+                <span className="not-italic">
+                  {[b.guestAddress1, b.guestAddress2, b.guestTown, b.guestPostcode, b.guestCountry]
+                    .map((l) => l.trim()).filter(Boolean)
+                    .map((l, i) => <span key={i} className="block">{l}</span>)}
+                </span>
+              )
+          } />
         </dl>
         <dl className="grid sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
           <Item k="Accepted terms" v={b.termsAcceptedAt

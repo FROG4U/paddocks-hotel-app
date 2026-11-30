@@ -384,6 +384,14 @@ model Booking {
   guestName   String
   guestEmail  String
   guestPhone  String  @default("")
+  // Where the guest lives. Kept as separate parts so it can be read on a
+  // card, put on an invoice, or exported, without having to pick a scribbled
+  // line apart afterwards.
+  guestAddress1 String @default("")
+  guestAddress2 String @default("")
+  guestTown     String @default("")
+  guestPostcode String @default("")
+  guestCountry  String @default("")
   notes       String  @default("")
 
   roomTotal     Int   @default(0) // after date discounts
