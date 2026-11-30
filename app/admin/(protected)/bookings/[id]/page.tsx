@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatDate, money } from "@/lib/booking";
-import { approveBookingAction, cancelBookingAction, declineBookingAction, sendReviewNowAction } from "@/lib/booking-actions";
+import { approveBookingAction, cancelBookingAction, changeBookingAction, declineBookingAction, sendReviewNowAction } from "@/lib/booking-actions";
 import { Card, ErrorBanner, SavedBanner } from "@/components/admin/fields";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +18,9 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 
 export default async function BookingDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; cancelled?: string; error?: string; approved?: string; declined?: string; reviewsent?: string }>;
+  searchParams: Promise<{ saved?: string; cancelled?: string; error?: string; approved?: string; declined?: string; reviewsent?: string; changed?: string }>;
 }) {
-  const [{ id }, { saved, cancelled, error, approved, declined, reviewsent }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, cancelled, error, approved, declined, reviewsent, changed }] = await Promise.all([params, searchParams]);
   const b = await prisma.booking.findUnique({ where: { id }, include: { room: true, unit: true } });
   if (!b) notFound();
 
@@ -28,6 +28,11 @@ export default async function BookingDetail({ params, searchParams }: {
     (() => { try { return JSON.parse(b.breakdownJson); } catch { return []; } })();
   const status = STATUS[b.status] ?? { label: b.status, cls: "bg-black/5" };
   const refundable = b.total - b.refundedAmount;
+  const rooms = await prisma.room.findMany({
+    where: { bookable: true, basePrice: { gt: 0 } },
+    orderBy: { order: "asc" },
+    select: { id: true, name: true, basePrice: true },
+  });
 
   return (
     <div>
@@ -40,6 +45,7 @@ export default async function BookingDetail({ params, searchParams }: {
       <SavedBanner show={approved === "1"} text="Approved. The card has been charged and the guest has been emailed." />
       <SavedBanner show={declined === "1"} text="Declined. The hold on their card has been released and the guest has been told." />
       <SavedBanner show={reviewsent === "1"} text="Review request sent." />
+      <SavedBanner show={!!changed} text={changed || ""} />
       <SavedBanner show={cancelled === "1"} text={b.refundedAmount ? `Cancelled and ${money(b.refundedAmount)} refunded.` : "Booking cancelled."} />
       <ErrorBanner message={error} />
 
@@ -118,6 +124,56 @@ export default async function BookingDetail({ params, searchParams }: {
             </button>
           </form>
         </Card>
+      )}
+
+        {b.status !== "cancelled" && b.status !== "declined" && b.status !== "expired" && (
+        <form action={changeBookingAction}>
+          <input type="hidden" name="id" value={b.id} />
+          <Card title="Change the dates or the room">
+            <p className="text-sm text-ink/60 -mt-2">
+              For when a guest rings to move their stay. The new price is worked out for you,
+              and the room is checked before anything is saved.
+            </p>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm">
+                <span className="block font-medium text-navy mb-1">Arriving</span>
+                <input type="date" name="checkIn" defaultValue={b.checkIn}
+                  className="border border-black/15 rounded-md px-3 py-2 w-full" />
+              </label>
+              <label className="block text-sm">
+                <span className="block font-medium text-navy mb-1">Leaving</span>
+                <input type="date" name="checkOut" defaultValue={b.checkOut}
+                  className="border border-black/15 rounded-md px-3 py-2 w-full" />
+              </label>
+            </div>
+
+            <label className="block text-sm">
+              <span className="block font-medium text-navy mb-1">Room</span>
+              <select name="roomId" defaultValue={b.roomId}
+                className="border border-black/15 rounded-md px-3 py-2 w-full bg-white">
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({money(r.basePrice)} a night)
+                  </option>
+                ))}
+              </select>
+              <span className="block text-xs text-ink/50 mt-1">
+                They stay in {b.unit?.name || "their room"} unless it is taken on the new dates,
+                in which case another free one is picked.
+              </span>
+            </label>
+
+            <p className="text-xs text-ink/50">
+              This does not charge or refund the card. If the new price differs you will be told
+              by how much, to settle with the guest however suits.
+            </p>
+
+            <button className="bg-navy text-white font-semibold rounded-md px-5 py-2.5 hover:bg-navy/90">
+              Save the change
+            </button>
+          </Card>
+        </form>
       )}
 
       {b.status === "confirmed" && (

@@ -452,6 +452,102 @@ export async function sendReviewNowAction(fd: FormData) {
 }
 
 // ── Booking rules: open or closed, approval, times, terms ─────────────
+/**
+ * Move a booking: different dates, a different room, or both.
+ *
+ * A guest ringing to shift their stay used to mean cancelling, refunding and
+ * asking them to book again, which loses the booking as often as not.
+ *
+ * Deliberately does NOT touch the card. Taking more money needs the guest's
+ * say so, and refunding part of a stay that is still going ahead is a
+ * decision for the hotel, not something to do quietly behind their back. The
+ * new price is worked out and the difference stated plainly, for reception to
+ * settle however suits.
+ */
+export async function changeBookingAction(fd: FormData) {
+  await requireAuth();
+  const id = str(fd, "id");
+  if (!id) redirect("/admin/bookings");
+
+  const back = `/admin/bookings/${id}`;
+  const booking = await prisma.booking.findUnique({ where: { id } });
+  if (!booking) redirect("/admin/bookings");
+
+  const checkIn = str(fd, "checkIn").trim();
+  const checkOut = str(fd, "checkOut").trim();
+  const roomId = str(fd, "roomId").trim() || booking.roomId;
+
+  const { isDate, nightsOf, quote, freeUnits, MAX_NIGHTS, todayUK } = await import("./booking");
+
+  if (!isDate(checkIn) || !isDate(checkOut)) {
+    redirect(`${back}?error=${encodeURIComponent("Those dates do not look right.")}`);
+  }
+  const nights = nightsOf(checkIn, checkOut).length;
+  if (nights < 1) {
+    redirect(`${back}?error=${encodeURIComponent("The leaving date has to be after the arrival date.")}`);
+  }
+  if (nights > MAX_NIGHTS) {
+    redirect(`${back}?error=${encodeURIComponent(`That is longer than ${MAX_NIGHTS} nights. Please split it into two bookings.`)}`);
+  }
+  if (checkOut <= todayUK() && booking.status !== "confirmed") {
+    redirect(`${back}?error=${encodeURIComponent("That stay is in the past.")}`);
+  }
+
+  // Is anything free for the new dates? The booking's own room does not count
+  // against itself, so shortening a stay or staying put always works.
+  const free = await freeUnits(roomId, checkIn, checkOut, booking.id);
+  if (free.length === 0) {
+    const room = await prisma.room.findUnique({ where: { id: roomId }, select: { name: true } });
+    redirect(`${back}?error=${encodeURIComponent(`No ${room?.name || "room"} is free for those nights. Try different dates, another room type, or block fewer dates in the calendar.`)}`);
+  }
+
+  // Keep the room they are in when it is still free, so a date change does
+  // not shuffle guests between rooms for no reason.
+  const keepUnit = booking.unitId && free.some((u) => u.id === booking.unitId);
+  const unitId = keepUnit ? booking.unitId : free[0].id;
+
+  const q = await quote({
+    roomId,
+    checkIn,
+    checkOut,
+    adults: booking.adults,
+    children: booking.children,
+    mealPlanId: booking.mealPlanId,
+    promoCode: booking.promoCode || null,
+  });
+  if (!q.ok) {
+    redirect(`${back}?error=${encodeURIComponent(q.error || "That stay could not be priced.")}`);
+  }
+
+  const was = booking.total;
+  await prisma.booking.update({
+    where: { id },
+    data: {
+      roomId,
+      unitId,
+      checkIn,
+      checkOut,
+      nights: q.nights,
+      roomTotal: q.roomTotal,
+      mealTotal: q.mealTotal,
+      mealPlanName: q.mealPlanName,
+      promoDiscount: q.promoDiscount,
+      total: q.total,
+      breakdownJson: JSON.stringify(q.breakdown),
+    },
+  });
+
+  const diff = q.total - was;
+  const moved = encodeURIComponent(
+    diff === 0
+      ? "Booking changed. The price is the same as before."
+      : diff > 0
+      ? `Booking changed. The guest owes £${(diff / 100).toFixed(2)} more than they have paid.`
+      : `Booking changed. The guest has paid £${(-diff / 100).toFixed(2)} more than the new price.`,
+  );
+  redirect(`${back}?changed=${moved}`);
+}
+
 export async function saveBookingRulesAction(fd: FormData) {
   await requireAuth("bookingRules");
   await prisma.siteSettings.update({
