@@ -71,6 +71,9 @@ export async function getNav(): Promise<NavItem[]> {
       href: "#",
       children: food.map((p) => ({ label: p.navLabel || p.title, href: `/${p.slug}` })),
     });
+  // Gift cards sell themselves if people can see them. They were only ever
+  // linked from the footer, which almost nobody scrolls to.
+  nav.push({ label: "GIFT CARDS", href: "/gift-cards" });
   if (contact?.showInNav)
     nav.push({ label: contact.navLabel || "CONTACT US", href: "/contact" });
 
