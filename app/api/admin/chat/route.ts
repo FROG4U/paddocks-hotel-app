@@ -57,5 +57,17 @@ export async function POST(req: NextRequest) {
     data: { humanJoined: true, handedOver: true, hotelReadAt: new Date(), updatedAt: new Date() },
   });
 
-  return NextResponse.json({ ok: true });
+  // If they have closed the page, the reply would sit in a window nobody is
+  // looking at. Email it instead, which is why we asked for an address.
+  const convo = await prisma.chatConversation.findUnique({
+    where: { id },
+    select: { lastSeenAt: true, visitorEmail: true },
+  });
+  let emailed = false;
+  if (convo?.visitorEmail && Date.now() - convo.lastSeenAt.getTime() > 90000) {
+    const { sendChatReplyByEmail } = await import("@/lib/email");
+    emailed = await sendChatReplyByEmail(id, text).catch(() => false);
+  }
+
+  return NextResponse.json({ ok: true, emailed });
 }

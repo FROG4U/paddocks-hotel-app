@@ -272,9 +272,27 @@ model Message {
   spam      Boolean  @default(false)
   spamReason String  @default("")
   scoredAt  DateTime?   // when the spam check last looked at it
+  repliedAt DateTime?   // the hotel has answered
   createdAt DateTime @default(now())
 
+  replies MessageReply[]
+
   @@index([spam, archived, createdAt])
+}
+
+// What the hotel sent back, kept so anyone can see the whole exchange
+// rather than it living only in one person's sent items.
+model MessageReply {
+  id        String   @id @default(cuid())
+  messageId String
+  body      String
+  sentBy    String   @default("")
+  delivered Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }
 
 // ── Chat widget conversations ──

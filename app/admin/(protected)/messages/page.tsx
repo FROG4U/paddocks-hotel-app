@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { markMessageAction, emptySpamAction, readAllMessagesAction } from "@/lib/actions";
 import { sweepUnscored } from "@/lib/spam-sweep";
+import { replyToMessageAction } from "@/lib/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -53,8 +54,8 @@ function preview(body: string) {
 }
 
 export default async function MessagesPage({ searchParams }:
-  { searchParams: Promise<{ show?: string; emptied?: string }> }) {
-  const { show, emptied } = await searchParams;
+  { searchParams: Promise<{ show?: string; emptied?: string; ok?: string; error?: string }> }) {
+  const { show, emptied, ok, error } = await searchParams;
   const view = show === "archived" ? "archived" : show === "spam" ? "spam" : "inbox";
 
   const where =
@@ -66,7 +67,10 @@ export default async function MessagesPage({ searchParams }:
   const justFiled = await sweepUnscored();
 
   const [messages, unread, archivedCount, spamCount] = await Promise.all([
-    prisma.message.findMany({ where, orderBy: { createdAt: "desc" }, take: 300 }),
+    prisma.message.findMany({
+      where, orderBy: { createdAt: "desc" }, take: 300,
+      include: { replies: { orderBy: { createdAt: "asc" } } },
+    }),
     prisma.message.count({ where: { read: false, archived: false, spam: false } }),
     prisma.message.count({ where: { archived: true, spam: false } }),
     prisma.message.count({ where: { spam: true } }),
@@ -109,6 +113,12 @@ export default async function MessagesPage({ searchParams }:
         </p>
       )}
 
+      {ok && (
+        <p className="mb-4 rounded-md bg-green-600 text-white text-sm px-4 py-3">✓ {ok}</p>
+      )}
+      {error && (
+        <p className="mb-4 rounded-md bg-red-600 text-white text-sm px-4 py-3">{error}</p>
+      )}
       {emptied === "1" && (
         <p className="mb-4 rounded-md bg-green-600 text-white text-sm px-4 py-3">Spam emptied.</p>
       )}
@@ -188,13 +198,43 @@ export default async function MessagesPage({ searchParams }:
 
                     <p className="text-sm text-ink/80 whitespace-pre-line leading-relaxed mb-4">{m.body}</p>
 
+                    {m.replies.length > 0 && (
+                      <div className="mb-4 space-y-2">
+                        {m.replies.map((r) => (
+                          <div key={r.id} className="rounded-lg border border-green-300 bg-green-50 px-3 py-2.5">
+                            <p className="text-[11px] uppercase tracking-wide text-green-800 font-semibold mb-1">
+                              {r.delivered ? "You replied" : "Reply saved but not sent"}
+                              {r.sentBy && ` · ${r.sentBy}`} · {date(r.createdAt)} at {time(r.createdAt)}
+                            </p>
+                            <p className="text-sm text-ink/80 whitespace-pre-line">{r.body}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {!m.spam && (
+                      m.email ? (
+                        <form action={replyToMessageAction} className="mb-4">
+                          <input type="hidden" name="id" value={m.id} />
+                          <label className="block text-xs font-semibold uppercase tracking-wide text-ink/45 mb-1.5">
+                            {m.replies.length ? "Send another reply" : `Reply to ${m.name.split(" ")[0]}`}
+                          </label>
+                          <textarea name="body" rows={3} required
+                            placeholder={`Write your reply. It goes to ${m.email} from reception@, and a copy is kept here.`}
+                            className="w-full border border-black/15 rounded-lg px-3 py-2.5 text-sm bg-white
+                                       focus:outline-none focus:ring-2 focus:ring-navy" />
+                          <button className="mt-2 bg-navy text-white text-sm font-semibold rounded-md px-5 py-2 hover:bg-navy/90">
+                            Send reply
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="mb-4 text-xs text-ink/55 bg-cream/60 border border-black/10 rounded px-3 py-2">
+                          {m.name} left no email address{m.phone ? `, so give them a ring on ${m.phone}` : ""}.
+                        </p>
+                      )
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2">
-                      {m.email && !m.spam && (
-                        <a href={`mailto:${m.email}?subject=${encodeURIComponent("Re: " + (m.subject || "your enquiry"))}`}
-                          className="bg-navy text-white text-xs font-semibold rounded px-3 py-1.5 hover:bg-navy/90">
-                          Reply
-                        </a>
-                      )}
                       {m.spam
                         ? <Act id={m.id} act="notspam" label="Not spam" back={back} />
                         : <>

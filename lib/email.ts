@@ -417,3 +417,53 @@ export async function sendAdminInvite(inviteId: string): Promise<boolean> {
     button: { label: "Set up your account", url },
   });
 }
+
+/**
+ * The hotel's answer to an enquiry, sent from the website.
+ *
+ * The old Reply button was a mailto: link, which opened whatever mail app
+ * the device happened to have, sent nothing from the hotel's own address and
+ * left no record. This sends it properly, from reception, and keeps a copy
+ * against the enquiry so anyone can see what was said.
+ */
+export async function sendEnquiryReply(messageId: string, body: string) {
+  const [m, s] = await Promise.all([
+    prisma.message.findUnique({ where: { id: messageId } }),
+    prisma.siteSettings.findUnique({ where: { id: 1 } }),
+  ]);
+  if (!m || !s || !m.email) return false;
+
+  const theirs = m.body.replace(/\s+/g, " ").trim();
+  return sendEmail({
+    to: m.email,
+    subject: m.subject ? `Re: ${m.subject}` : `Re: your enquiry`,
+    heading: `Hello ${m.name.split(" ")[0]}`,
+    body: [
+      body.replace(/\n/g, "<br>"),
+      `<span style="color:#6b7280;font-size:13px">You wrote: &ldquo;${
+        theirs.length > 300 ? theirs.slice(0, 300) + "..." : theirs
+      }&rdquo;</span>`,
+      `Just reply to this email if you need anything else, or call us on ${s.phone}.`,
+    ],
+  });
+}
+
+/** The hotel's chat reply, for a visitor who has since closed the page. */
+export async function sendChatReplyByEmail(conversationId: string, body: string) {
+  const [c, s] = await Promise.all([
+    prisma.chatConversation.findUnique({ where: { id: conversationId } }),
+    prisma.siteSettings.findUnique({ where: { id: 1 } }),
+  ]);
+  if (!c || !s || !c.visitorEmail) return false;
+
+  return sendEmail({
+    to: c.visitorEmail,
+    subject: `Re: your message to ${s.siteName}`,
+    heading: `Hello ${(c.visitorName || "there").split(" ")[0]}`,
+    body: [
+      "You asked us something in the chat window and had gone by the time we answered, so here is our reply.",
+      body.replace(/\n/g, "<br>"),
+      `Reply to this email or call us on ${s.phone} and we will pick it up.`,
+    ],
+  });
+}

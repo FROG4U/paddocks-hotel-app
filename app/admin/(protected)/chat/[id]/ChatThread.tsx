@@ -26,6 +26,7 @@ export default function ChatThread({ id }: { id: string }) {
   const [c, setC] = useState<Convo | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [note, setNote] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
@@ -49,11 +50,12 @@ export default function ChatThread({ id }: { id: string }) {
     // Show it straight away; the poll will confirm it.
     setC((prev) => prev ? { ...prev, humanJoined: true, messages: [...prev.messages,
       { role: "hotel", text, createdAt: new Date().toISOString() }] } : prev);
-    await fetch("/api/admin/chat", {
+    const res = await fetch("/api/admin/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conversationId: id, message: text }),
-    }).catch(() => {});
+    }).then((r) => r.json()).catch(() => ({}));
+    if (res?.emailed) setNote("They had left the page, so we emailed your reply instead.");
     setSending(false);
     boxRef.current?.focus();
     load();
@@ -111,6 +113,7 @@ export default function ChatThread({ id }: { id: string }) {
 
       {/* Reply */}
       <div className="bg-white rounded-b-xl border border-black/10 p-3">
+        {note && <p className="text-xs text-green-700 mb-2">{note}</p>}
         {!c.humanJoined && (
           <p className="text-xs text-ink/50 mb-2">
             The assistant is answering. Send anything and it stops, leaving the conversation to you.

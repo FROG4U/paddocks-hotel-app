@@ -531,3 +531,38 @@ export async function relinkPhotosAction() {
   revalidatePath("/", "layout");
   redirect(`/admin/explore?relinked=${fixed}`);
 }
+
+/** Answer an enquiry from inside the admin, sent from the hotel's address. */
+export async function replyToMessageAction(fd: FormData) {
+  const me = await requireAuth("messages");
+  const id = str(fd, "id");
+  const body = str(fd, "body").trim().slice(0, 4000);
+
+  const m = await prisma.message.findUnique({ where: { id } });
+  if (!m) redirect("/admin/messages?error=" + encodeURIComponent("That enquiry was not found."));
+  if (!body) {
+    redirect(`/admin/messages?error=${encodeURIComponent("Write something before sending.")}#${id}`);
+  }
+  if (!m!.email) {
+    redirect(`/admin/messages?error=${encodeURIComponent(`${m!.name} did not leave an email address, so there is nowhere to reply to. ${m!.phone ? "Give them a ring on " + m!.phone + "." : ""}`)}`);
+  }
+
+  const { sendEnquiryReply } = await import("./email");
+  const sent = await sendEnquiryReply(id, body).catch(() => false);
+
+  await prisma.messageReply.create({
+    data: { messageId: id, body, sentBy: me.name || me.email, delivered: sent },
+  });
+  // Answering it counts as reading it.
+  await prisma.message.update({
+    where: { id },
+    data: { repliedAt: new Date(), read: true },
+  });
+
+  revalidatePath("/admin/messages");
+  redirect(
+    sent
+      ? `/admin/messages?ok=${encodeURIComponent(`Your reply has gone to ${m!.email}.`)}`
+      : `/admin/messages?error=${encodeURIComponent("The reply could not be sent. It has been saved here, but check the email settings and try again.")}`
+  );
+}
