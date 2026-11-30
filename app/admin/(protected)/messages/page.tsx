@@ -160,6 +160,8 @@ export default async function MessagesPage({ searchParams }:
               {g.items.length}
               {view === "inbox" && g.items.some((m) => !m.read) &&
                 ` · ${g.items.filter((m) => !m.read).length} unread`}
+              {view === "inbox" && g.items.some((m) => !m.repliedAt && m.email) &&
+                ` · ${g.items.filter((m) => !m.repliedAt && m.email).length} not answered`}
             </span>
           </h2>
           <ul className="bg-white rounded-xl border border-black/10 divide-y divide-black/5 overflow-hidden">
@@ -171,6 +173,17 @@ export default async function MessagesPage({ searchParams }:
                     <span className={`shrink-0 w-32 truncate text-sm ${m.read ? "text-ink/70" : "text-navy font-semibold"}`}>
                       {m.name}
                     </span>
+                    {m.repliedAt && (
+                      <span title={`Replied ${date(m.repliedAt)}`}
+                        className="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold uppercase
+                                   tracking-wide text-green-700 bg-green-100 rounded-full pl-1 pr-1.5 py-0.5">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
+                          strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
+                          <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                        Replied
+                      </span>
+                    )}
                     <span className="shrink-0 hidden sm:inline text-xs text-ink/50 w-28 truncate">
                       {m.subject || "Enquiry"}
                     </span>

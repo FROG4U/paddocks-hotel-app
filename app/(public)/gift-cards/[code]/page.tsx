@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getSettings } from "@/lib/data";
 import { money } from "@/lib/booking";
 import { cardState, findByCode, stateLabel } from "@/lib/gift-cards";
+import QRCode from "qrcode";
 import ShareCard from "./ShareCard";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,19 @@ export default async function GiftCardPage({
 
   const state = cardState(card);
   const spent = card.initial - card.balance;
+  // The code is money. It is not shown until the payment has cleared,
+  // otherwise someone could start a checkout, abandon it and still walk in
+  // with a code the hotel would honour.
+  const paidFor = state !== "pending";
+
+  const link = `${(s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "")}/gift-cards/${card.code}`;
+  // Scannable at reception, so nobody reads a code out letter by letter.
+  const qr = paidFor
+    ? await QRCode.toString(link, {
+        type: "svg", margin: 0, width: 160, errorCorrectionLevel: "M",
+        color: { dark: "#0a416c", light: "#ffffff" },
+      }).catch(() => "")
+    : "";
 
   return (
     <section className="bg-cream/50 min-h-[70vh]">
@@ -77,10 +91,29 @@ export default async function GiftCardPage({
           </div>
 
           <div className="px-7 pb-8">
-            <div className="rounded-xl bg-white/10 px-4 py-4 text-center">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-white/50">Your code</p>
-              <p className="font-mono text-2xl tracking-[0.15em] mt-1">{card.code}</p>
-            </div>
+            {paidFor ? (
+              <div className="rounded-xl bg-white px-4 py-5 text-center">
+                {qr && (
+                  <div className="mx-auto w-[160px] h-[160px] mb-4" aria-hidden
+                    dangerouslySetInnerHTML={{ __html: qr }} />
+                )}
+                <p className="text-[11px] uppercase tracking-[0.18em] text-navy/50">Your code</p>
+                <p className="font-mono text-2xl tracking-[0.15em] mt-1 text-navy">{card.code}</p>
+                <p className="text-[11px] text-ink/50 mt-2">
+                  Show this at reception, or read the code out when you book.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-white/10 px-4 py-5 text-center">
+                <p className="text-sm text-white/80">
+                  This gift card is waiting for payment to clear.
+                </p>
+                <p className="text-xs text-white/55 mt-2">
+                  The code appears here as soon as it has gone through. If you have just paid,
+                  refresh this page in a moment.
+                </p>
+              </div>
+            )}
             <p className="text-center text-xs text-white/50 mt-3">
               {state === "active"
                 ? card.expiresAt

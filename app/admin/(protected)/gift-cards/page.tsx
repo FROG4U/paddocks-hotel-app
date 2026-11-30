@@ -196,6 +196,30 @@ export default async function GiftCardsAdminPage({
                       </ul>
                     </div>
 
+                    {state === "active" && (
+                      <form action={redeemGiftCardAction}
+                        className="rounded-lg border border-navy/20 bg-navy/[0.03] p-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-navy/70 mb-2">
+                          Use this card - {money(c.balance)} available
+                        </p>
+                        <input type="hidden" name="code" value={c.code} />
+                        <div className="flex flex-wrap items-end gap-2">
+                          <div className="w-28">
+                            <Text label="Amount" name="amount" placeholder={(c.balance / 100).toFixed(2)} required />
+                          </div>
+                          <div className="w-32">
+                            <Text label="Booking ref" name="bookingRef" placeholder="PH-7K3Q9A" />
+                          </div>
+                          <div className="flex-1 min-w-[150px]">
+                            <Text label="What for" name="note" placeholder="Two nights, dinner" />
+                          </div>
+                          <button className="bg-navy text-white text-sm font-semibold rounded-md px-4 py-2 hover:bg-navy/90">
+                            Take it off
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
                     <div className="flex flex-wrap gap-2 pt-1">
                       <a href={`/gift-cards/${c.code}`} target="_blank" rel="noopener"
                         className="text-xs font-semibold border border-navy/25 text-navy rounded px-3 py-1.5 hover:bg-navy/5">
