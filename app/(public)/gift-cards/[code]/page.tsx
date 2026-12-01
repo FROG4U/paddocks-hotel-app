@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getSettings } from "@/lib/data";
 import { money } from "@/lib/booking";
 import { cardState, findByCode, stateLabel } from "@/lib/gift-cards";
+import Image from "next/image";
 import QRCode from "qrcode";
 import ShareCard from "./ShareCard";
 
@@ -62,65 +63,66 @@ export default async function GiftCardPage({
         )}
 
         {/* The card itself */}
-        <div className="rounded-2xl overflow-hidden shadow-xl bg-navy text-white print:shadow-none">
-          <div className="px-7 pt-8 pb-6 text-center border-b border-white/10">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-gold/80">{s.siteName}</p>
-            <p className="font-display text-3xl mt-2">
+        <div className="rounded-2xl bg-[#faf6ee] p-2 shadow-xl print:shadow-none">
+          <div className="border-[1.5px] border-gold rounded-xl px-7 py-9 text-center">
+            <Image src="/icon-192.png" alt="" width={44} height={44}
+              className="mx-auto mb-3 rounded-lg" />
+            <p className="text-[11px] uppercase tracking-[0.2em] text-navy/70">{s.siteName}</p>
+
+            <p className="font-display text-3xl text-navy mt-3">
               {card.occasion || "A gift for you"}
             </p>
-            {card.toName && (
-              <p className="text-white/70 mt-1">for {card.toName}</p>
-            )}
-          </div>
+            {card.toName && <p className="text-ink/60 mt-1">for {card.toName}</p>}
 
-          <div className="px-7 py-8 text-center">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-white/50">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-navy/50 mt-7">
               {spent > 0 ? "Left on this card" : "Worth"}
             </p>
-            <p className="font-display text-5xl text-gold mt-1">{money(card.balance)}</p>
+            <p className="font-display text-5xl text-navy leading-none mt-1">{money(card.balance)}</p>
             {spent > 0 && (
-              <p className="text-xs text-white/50 mt-1">
+              <p className="text-xs text-ink/45 mt-1">
                 of {money(card.initial)} · {money(spent)} already spent
               </p>
             )}
 
+            {/* Not the display face: it is small caps, and a message from one
+                person to another should not read as though it is shouted. */}
             {card.message && (
-              <p className="mt-6 text-white/85 italic leading-relaxed">&ldquo;{card.message}&rdquo;</p>
+              <p className="italic text-[17px] text-ink/75 leading-relaxed mt-6 px-2">
+                &ldquo;{card.message}&rdquo;
+              </p>
             )}
-            <p className="mt-4 text-sm text-white/60">from {card.buyerName}</p>
-          </div>
+            <p className="text-sm text-ink/55 mt-3">from {card.buyerName}</p>
 
-          <div className="px-7 pb-8">
-            {paidFor ? (
-              <div className="rounded-xl bg-white px-4 py-5 text-center">
-                {qr && (
-                  <div className="mx-auto w-[160px] h-[160px] mb-4" aria-hidden
-                    dangerouslySetInnerHTML={{ __html: qr }} />
-                )}
-                <p className="text-[11px] uppercase tracking-[0.18em] text-navy/50">Your code</p>
-                <p className="font-mono text-2xl tracking-[0.15em] mt-1 text-navy">{card.code}</p>
-                <p className="text-[11px] text-ink/50 mt-2">
-                  Show this at reception, or read the code out when you book.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-white/10 px-4 py-5 text-center">
-                <p className="text-sm text-white/80">
-                  This gift card is waiting for payment to clear.
-                </p>
-                <p className="text-xs text-white/55 mt-2">
-                  The code appears here as soon as it has gone through. If you have just paid,
-                  refresh this page in a moment.
-                </p>
-              </div>
-            )}
-            <p className="text-center text-xs text-white/50 mt-3">
-              {state === "active"
-                ? card.expiresAt
-                  ? `Valid until ${card.expiresAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
-                  : "No expiry date"
-                : stateLabel(state)}
-            </p>
+            <div className="mt-7 pt-6 border-t border-dashed border-gold/60">
+              {paidFor ? (
+                <>
+                  {qr && (
+                    <div className="mx-auto w-[150px] h-[150px] mb-4" aria-hidden
+                      dangerouslySetInnerHTML={{ __html: qr }} />
+                  )}
+                  <p className="font-mono text-xl tracking-[0.15em] text-navy">{card.code}</p>
+                  <p className="text-[11px] text-ink/55 mt-2 leading-relaxed">
+                    Show this at reception, or read the code out when you book.<br />
+                    Used in one go, no change given.
+                    {card.expiresAt && (
+                      <> Valid until {card.expiresAt.toLocaleDateString("en-GB", {
+                        day: "numeric", month: "long", year: "numeric" })}.</>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-ink/70">This gift card is waiting for payment to clear.</p>
+                  <p className="text-xs text-ink/50 mt-2">
+                    The code appears here as soon as it has gone through. If you have just paid,
+                    refresh this page in a moment.
+                  </p>
+                </>
+              )}
+              {state !== "active" && state !== "pending" && (
+                <p className="text-xs font-semibold text-red-700 mt-3">{stateLabel(state)}</p>
+              )}
+            </div>
           </div>
         </div>
 
@@ -142,12 +144,16 @@ export default async function GiftCardPage({
           </>
         )}
 
-        <p className="text-xs text-ink/50 mt-6 leading-relaxed">
-          Spend it on a room, dinner in the restaurant, or an occasion with us. Hand it in at
-          reception or read the code out when you book, and show the QR code above. The card is
-          used in one go and no change is given, so use it against a bill of at least this much.
-          Not exchangeable for cash.
-        </p>
+        <details className="mt-7 print:open">
+          <summary className="cursor-pointer text-sm font-medium text-navy hover:underline">
+            Terms and conditions
+          </summary>
+          <ul className="mt-3 space-y-1.5 text-xs text-ink/55 leading-relaxed list-disc pl-5">
+            {s.giftCardTerms.split("\n").map((t) => t.trim()).filter(Boolean).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </details>
       </div>
     </section>
   );

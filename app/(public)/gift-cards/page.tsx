@@ -66,13 +66,27 @@ export default async function GiftCardsPage() {
               </span>
             </li>
           </ol>
-          <p className="text-sm text-ink/55 mt-6">
-            <strong className="text-ink/75">Please note:</strong> a gift card is used in one go
-            and no change is given, so if the bill comes to less than the card, the difference is
-            not refunded or carried over. Cards are valid for two years from the day they are
-            bought and cannot be exchanged for cash. To buy one over the phone, call{" "}
-            <a href={`tel:${s.phone.replace(/\s/g, "")}`} className="underline">{s.phone}</a>.
-          </p>
+          <div className="mt-8 rounded-xl border border-black/10 bg-white p-5">
+            <p className="text-sm font-semibold text-navy mb-1">Please read before you buy</p>
+            <p className="text-sm text-ink/70 mb-3">
+              A gift card is <strong>used in one go</strong>. No change is given, so if the bill
+              comes to less than the card, the difference is not refunded or carried over.
+            </p>
+            <details>
+              <summary className="cursor-pointer text-sm text-navy hover:underline">
+                All the terms and conditions
+              </summary>
+              <ul className="mt-3 space-y-1.5 text-xs text-ink/60 leading-relaxed list-disc pl-5">
+                {s.giftCardTerms.split("\n").map((t) => t.trim()).filter(Boolean).map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </details>
+            <p className="text-xs text-ink/50 mt-3">
+              To buy one over the phone, call{" "}
+              <a href={`tel:${s.phone.replace(/\s/g, "")}`} className="underline">{s.phone}</a>.
+            </p>
+          </div>
         </div>
       </section>
     </>

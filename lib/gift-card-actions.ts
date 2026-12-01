@@ -127,3 +127,13 @@ export async function resendGiftCardAction(fd: FormData) {
   revalidatePath("/admin/gift-cards");
   back(ok ? "Sent." : "Could not send it. Check the email settings, or copy the link and send it yourself.", ok ? "ok" : "error");
 }
+
+/** The terms guests read before buying, and that sit on every card. */
+export async function saveGiftTermsAction(fd: FormData) {
+  await gate();
+  const terms = str(fd, "terms").slice(0, 6000);
+  await prisma.siteSettings.update({ where: { id: 1 }, data: { giftCardTerms: terms } });
+  revalidatePath("/gift-cards");
+  revalidatePath("/admin/gift-cards");
+  back("Terms saved. They are live on the website now.");
+}

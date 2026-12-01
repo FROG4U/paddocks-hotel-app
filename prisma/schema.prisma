@@ -94,6 +94,10 @@ model SiteSettings {
   googleUrl    String @default("")
   tiktokUrl    String @default("")
 
+  // Gift card terms, shown before anyone buys and on the card itself.
+  // One line each. Editable under Gift Cards, Settings.
+  giftCardTerms String @default("Gift cards are valid for two years from the day they are bought. The expiry date is shown on the card.\nA gift card is used in one go. No change is given, and any difference is not refunded or carried over, so please use it against a bill of at least its value.\nGift cards can be put towards rooms, food and drink, and events booked directly with us. They cannot be used on bookings made through another website or travel agent.\nPlease quote the code when you book, and show the card or its QR code when you arrive.\nRooms and tables are subject to availability. A gift card does not hold a date.\nIf the bill comes to more than the card, the difference can be paid on arrival by any method we accept.\nGift cards have no cash value and cannot be exchanged for cash.\nGift cards cannot be used alongside another offer or discount.\nA gift card can be passed on as a present, but it cannot be sold or exchanged for value.\nWe cannot replace a card that is lost, stolen or used by someone else, so please keep the code safe.\nOnce bought, a gift card cannot be cancelled or refunded, except where you have a legal right to do so.")
+
   // Chat widget
   chatEnabled  Boolean @default(true)
   chatName     String  @default("Paddocks Assistant")

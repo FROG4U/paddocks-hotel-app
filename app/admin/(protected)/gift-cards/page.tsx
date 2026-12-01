@@ -6,7 +6,7 @@ import { emailConfigured } from "@/lib/email";
 import { AMOUNTS, MAX, MIN, OCCASIONS, cardState, stateLabel } from "@/lib/gift-cards";
 import {
   issueGiftCardAction, redeemGiftCardAction, refundGiftCardAction,
-  resendGiftCardAction, voidGiftCardAction,
+  resendGiftCardAction, saveGiftTermsAction, voidGiftCardAction,
 } from "@/lib/gift-card-actions";
 import { Card, ErrorBanner, SavedBanner, Text, TextArea } from "@/components/admin/fields";
 
@@ -38,6 +38,9 @@ export default async function GiftCardsAdminPage({
 }) {
   const sp = await searchParams;
   const tab = ["spent", "sell", "settings"].includes(sp.tab || "") ? sp.tab! : "inuse";
+  const settings = await prisma.siteSettings.findUnique({
+    where: { id: 1 }, select: { giftCardTerms: true },
+  });
   const cards = await prisma.giftCard.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
@@ -310,6 +313,19 @@ export default async function GiftCardsAdminPage({
               website and are emailed out on their own.
             </div>
           )}
+
+          <Card title="Terms and conditions">
+            <p className="text-sm text-ink/60 -mt-1">
+              Shown on the page where cards are bought, before anyone pays, and on every card.
+              One line each.
+            </p>
+            <form action={saveGiftTermsAction} className="space-y-3">
+              <TextArea label="" name="terms" rows={14} defaultValue={settings?.giftCardTerms || ""} />
+              <button className="bg-navy text-white font-semibold rounded-md px-5 py-2.5 hover:bg-navy/90">
+                Save the terms
+              </button>
+            </form>
+          </Card>
 
           <Card title="How gift cards work here">
             <ul className="text-sm text-ink/75 space-y-2 list-disc pl-5">

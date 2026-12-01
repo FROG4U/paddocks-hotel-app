@@ -46,3 +46,5 @@ prisma/*.db-journal
 .env
 .env*.local
 Paddocks-Gift-Cards.pdf
+Gift-Card-Design-Options.pdf
+Gift-Card-Design-Options.png
