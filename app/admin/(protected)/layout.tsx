@@ -68,6 +68,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   sendDueReviewEmails().catch(() => {});
   // Gift cards bought for a birthday next month go out on the day.
   import("@/lib/gift-card-flow").then((m) => m.sendDueGiftCards()).catch(() => {});
+  // Damage claims the guest was told about and did not query. Only ever
+  // charges what was already agreed and already in the guest's email, so a
+  // claim cannot sit past the date the guest was promised just because
+  // nobody has set the daily job up yet.
+  import("@/lib/damage").then((m) => m.chargeDueClaims()).catch(() => {});
 
   // Build the menu from the same list the Team page ticks, so the two can
   // never drift apart.
