@@ -170,9 +170,34 @@ export async function POST(req: NextRequest) {
 
   try {
     const stay = `${formatDate(booking.checkIn, { day: "numeric", month: "short" })} to ${formatDate(booking.checkOut, { day: "numeric", month: "short", year: "numeric" })}`;
+
+    // Keeping the card for damage after the stay.
+    //
+    // This only happens when the hotel has turned it on, and the guest has
+    // had to accept the booking terms, which spell out what the card may be
+    // used for, before reaching this point. Stripe needs a Customer for the
+    // card to be attached to; without one there is nothing to charge later.
+    const keepCard = !!settings?.damageCardOnFile;
+    let customerId = "";
+    if (keepCard) {
+      try {
+        const customer = await getStripe().customers.create({
+          email: guestEmail,
+          name: guestName,
+          phone: guestPhone || undefined,
+          metadata: { bookingId: booking.id, reference: booking.reference },
+        });
+        customerId = customer.id;
+      } catch (e) {
+        // Not worth losing the booking over. The stay is paid for as
+        // normal and the damage panel will simply say there is no card.
+        console.error("Could not create a Stripe customer", e);
+      }
+    }
+
     const session = await getStripe().checkout.sessions.create({
       mode: "payment",
-      customer_email: guestEmail,
+      ...(customerId ? { customer: customerId } : { customer_email: guestEmail }),
       client_reference_id: booking.reference,
       line_items: [{
         quantity: 1,
@@ -192,6 +217,9 @@ export async function POST(req: NextRequest) {
         // When the hotel approves each booking, only hold the money now and
         // take it on approval. Stripe keeps an authorisation for 7 days.
         ...(settings?.requireApproval ? { capture_method: "manual" as const } : {}),
+        // Tells Stripe the guest has agreed the card may be used again when
+        // they are not there. Without this a later charge is refused.
+        ...(customerId ? { setup_future_usage: "off_session" as const } : {}),
       },
       // Stripe needs at least 30 minutes; the room is held a little longer.
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
@@ -199,7 +227,10 @@ export async function POST(req: NextRequest) {
       cancel_url: `${origin}/book?room=${room.slug}&cancelled=1`,
     });
 
-    await prisma.booking.update({ where: { id: booking.id }, data: { stripeSessionId: session.id } });
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { stripeSessionId: session.id, stripeCustomerId: customerId },
+    });
     return NextResponse.json({ url: session.url });
   } catch (e) {
     // Release the room if we could not start the payment, and give back any

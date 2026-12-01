@@ -121,6 +121,16 @@ model SiteSettings {
   checkInTime       String  @default("3pm")
   checkOutTime      String  @default("11am")
   termsText         String  @default("")    // applies to every booking
+
+  // Damage: the card is kept on file so the hotel can charge for breakages
+  // after the guest has left. Off until the hotel turns it on, because it
+  // changes what the guest is asked to agree to when they book.
+  damageCardOnFile Boolean @default(false)
+  // How long the guest is given to query a claim before the card is charged.
+  damageNoticeDays Int     @default(3)
+  // Shown on the booking page, in the terms, and on the claim email. Kept
+  // editable so the wording stays the hotel's own.
+  damageTerms String @default("We keep your card details securely with our payment provider, Stripe, until after your stay. No card number is held by the hotel.\nIf anything is damaged, broken or missing from your room, or the room needs cleaning beyond the ordinary, we may charge your card for the cost of putting it right.\nWe only ever charge what it actually costs us. You will be sent an itemised breakdown with photographs before any money is taken.\nYou will have at least three days to query a charge before it is taken. If you tell us you disagree, we will not charge the card while we look into it.\nIf your card is declined we will email you a secure payment link instead.\nWe do not take a deposit or hold any money on your card during your stay.")
   marketingOptInText String @default("Email me occasional offers and news from The Paddocks Hotel. We never share your details.")
 
   // Google review request, sent the day after a guest checks out
@@ -427,11 +437,23 @@ model Booking {
   stripePaymentId String @default("")
   refundedAmount  Int    @default(0)
 
+  // The guest's card, kept so damage can be charged after they leave.
+  // Only ever Stripe's own references: no card number is stored anywhere
+  // on this server. Filled in when the guest agrees to it at booking.
+  stripeCustomerId      String @default("")
+  stripePaymentMethodId String @default("")
+  cardBrand             String @default("")  // "visa", "mastercard"
+  cardLast4             String @default("")
+  cardExpMonth          Int    @default(0)
+  cardExpYear           Int    @default(0)
+  cardSavedAt           DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   room Room      @relation(fields: [roomId], references: [id])
   unit RoomUnit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  damageClaims DamageClaim[]
 
   @@index([unitId, checkIn])
   @@index([status])
@@ -535,4 +557,68 @@ model GiftCardEntry {
   giftCard GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
 
   @@index([giftCardId])
+}
+
+
+/// A charge for damage, breakages or extra cleaning after a stay.
+///
+/// Built up a line at a time so the guest gets an itemised breakdown rather
+/// than a single mystery figure, which is the thing that gets disputed. The
+/// guest is always emailed the breakdown before any money is taken.
+model DamageClaim {
+  id        String @id @default(cuid())
+  bookingId String
+  reference String @unique          // short code for the guest and the receipt
+
+  // draft     = being put together, the guest knows nothing yet
+  // notified  = breakdown emailed, card charged on dueAt unless queried
+  // queried   = the guest has disagreed, nothing will be charged
+  // charged   = money taken from the card on file
+  // awaiting_payment = card refused, a payment link has been sent
+  // paid      = the guest paid through the link
+  // cancelled = dropped, nothing taken
+  status    String @default("draft")
+  total     Int    @default(0)       // pence, the sum of the lines
+
+  notifiedAt  DateTime?
+  dueAt       DateTime?              // when the card will be charged
+  chargedAt   DateTime?
+  cancelledAt DateTime?
+  queriedAt   DateTime?
+
+  stripePaymentId String @default("")
+  payLinkUrl      String @default("")  // used when the card on file fails
+  payLinkSessionId String @default("")
+  lastError       String @default("")
+
+  // Who did what, so there is always an answer to "who charged this?"
+  raisedBy     String @default("")
+  chargedBy    String @default("")
+  cancelledBy  String @default("")
+  cancelReason String @default("")
+  noteToGuest  String @default("")   // added to the top of their email
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  lines   DamageLine[]
+
+  @@index([status])
+  @@index([bookingId])
+}
+
+/// One item on a damage claim: what was damaged, what it costs to put right,
+/// and a photograph of it. The photograph is what wins a chargeback.
+model DamageLine {
+  id          String @id @default(cuid())
+  claimId     String
+  description String
+  amount      Int    @default(0)     // pence
+  photoUrl    String @default("")
+  createdAt   DateTime @default(now())
+
+  claim DamageClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
 }

@@ -59,6 +59,12 @@ export async function confirmFromSession(sessionId: string) {
   const settings = await prisma.siteSettings.findUnique({ where: { id: 1 } });
   const needsApproval = settings?.requireApproval ?? true;
 
+  // Note the card the guest used, so damage can be charged after they have
+  // gone home. Only Stripe's own references are kept: the customer, the
+  // payment method, and enough of the card to say "Visa ending 4242" on
+  // screen. No card number comes anywhere near this server.
+  const card = await readCardOnFile(session, paymentId);
+
   // Only the first time through counts the discount code as used.
   const updated = await prisma.$transaction(async (tx) => {
     const fresh = await tx.booking.findUnique({ where: { id: bookingId } });
@@ -70,6 +76,7 @@ export async function confirmFromSession(sessionId: string) {
         stripePaymentId: paymentId,
         expiresAt: null,
         ...(needsApproval ? {} : { approvedAt: new Date() }),
+        ...card,
       },
     });
     if (b.promoCode) {
@@ -88,4 +95,46 @@ export async function capturePayment(paymentIntentId: string) {
 /** Release an authorisation without charging anything. */
 export async function releasePayment(paymentIntentId: string) {
   return getStripe().paymentIntents.cancel(paymentIntentId);
+}
+
+/**
+ * Pull the saved card off a finished checkout.
+ *
+ * Returns an empty object when there is nothing to save, so it can always
+ * be spread into the booking update. A card is only ever here when the
+ * checkout was created with a Customer and setup_future_usage, which only
+ * happens when the hotel has turned damage claims on.
+ */
+async function readCardOnFile(
+  session: Stripe.Checkout.Session,
+  paymentIntentId: string,
+) {
+  const customerId = typeof session.customer === "string"
+    ? session.customer
+    : session.customer?.id ?? "";
+  if (!customerId || !paymentIntentId) return {};
+
+  try {
+    const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+      expand: ["payment_method"],
+    });
+    const pm = intent.payment_method;
+    if (!pm || typeof pm === "string") {
+      // No expansion came back, so keep the customer at least: the card can
+      // be looked up from Stripe later if it is ever needed.
+      return { stripeCustomerId: customerId };
+    }
+    return {
+      stripeCustomerId: customerId,
+      stripePaymentMethodId: pm.id,
+      cardBrand: pm.card?.brand || "",
+      cardLast4: pm.card?.last4 || "",
+      cardExpMonth: pm.card?.exp_month || 0,
+      cardExpYear: pm.card?.exp_year || 0,
+      cardSavedAt: new Date(),
+    };
+  } catch (e) {
+    console.error("Could not read the saved card", e);
+    return { stripeCustomerId: customerId };
+  }
 }

@@ -147,6 +147,30 @@ function html(s: { siteName: string; phone: string; email: string; navy: string;
 </table></td></tr></table></body></html>`;
 }
 
+/**
+ * The plain text version of an email body.
+ *
+ * Some people read email with pictures and styling turned off, and some
+ * spam filters only look at this part. Line breaks have to survive, and an
+ * entity like &nbsp; has to come out as a space rather than as the word.
+ */
+function plain(body: string) {
+  return body
+    // Keep link addresses: a photograph the guest cannot open is no evidence.
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, "$2: $1")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&minus;/g, "-")
+    .replace(/&pound;/g, "£")
+    .replace(/&rsquo;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/[ \t]+\n/g, "\n");
+}
+
 /** Send one email. Never throws: a failure must not lose a booking. */
 export async function sendEmail(args: SendArgs): Promise<boolean> {
   if (!emailConfigured() || !args.to) return false;
@@ -159,7 +183,7 @@ export async function sendEmail(args: SendArgs): Promise<boolean> {
     };
     const addr = s.emailFromAddr || process.env.SMTP_USER || s.email;
     const from = `"${s.emailFromName || s.siteName}" <${addr}>`;
-    const text = `${args.heading}\n\n${args.body.join("\n\n").replace(/<[^>]+>/g, "")}` +
+    const text = `${args.heading}\n\n${plain(args.body.join("\n\n"))}` +
       (args.button ? `\n\n${args.button.label}: ${args.button.url}` : "") +
       `\n\n${s.siteName}\n${s.phone}\n${s.email}`;
 
@@ -465,5 +489,162 @@ export async function sendChatReplyByEmail(conversationId: string, body: string)
       body.replace(/\n/g, "<br>"),
       `Reply to this email or call us on ${s.phone} and we will pick it up.`,
     ],
+  });
+}
+
+// ── Damage claims ────────────────────────────────────────────────────────
+//
+// A charge for damage is the most likely of any to be queried, so every one
+// of these emails is itemised, says plainly what will happen next, and gives
+// the guest a way to object before any money moves.
+
+function claimFor(id: string) {
+  return prisma.damageClaim.findUnique({
+    where: { id },
+    include: { lines: { orderBy: { createdAt: "asc" } }, booking: { include: { room: true } } },
+  });
+}
+
+/** The itemised breakdown, as one block of a damage email. */
+function claimLines(
+  claim: { reference: string; total: number; lines: { description: string; amount: number; photoUrl: string }[] },
+  base: string,
+) {
+  const rows = claim.lines
+    .map((l) =>
+      `${l.description}: <strong>${money(l.amount)}</strong>` +
+      (l.photoUrl ? ` (<a href="${base}${l.photoUrl}" style="color:#55606c">photo</a>)` : ""))
+    .join("<br>");
+  return `${rows}<br><br>Total: <strong>${money(claim.total)}</strong>` +
+    `<br>Claim reference: ${claim.reference}`;
+}
+
+/**
+ * "Here is what we found, and here is what we will charge."
+ *
+ * Sent before any money is taken. The date it will be charged is in the
+ * email, and so is the invitation to disagree.
+ */
+export async function sendDamageNotice(claimId: string) {
+  const [claim, s] = await Promise.all([claimFor(claimId), prisma.siteSettings.findUnique({ where: { id: 1 } })]);
+  if (!claim || !s) return false;
+  const b = claim.booking;
+  const base = (s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "");
+  const due = claim.dueAt
+    ? formatDate(claim.dueAt.toISOString().slice(0, 10), { weekday: "long", day: "numeric", month: "long" })
+    : "in a few days";
+
+  return sendEmail({
+    to: b.guestEmail,
+    subject: `About your recent stay - ${b.reference}`,
+    heading: `A charge we need to tell you about, ${b.guestName.split(" ")[0]}`,
+    body: [
+      claim.noteToGuest || "Thank you for staying with us. After you left we found some damage in the room, and we are sorry to have to raise it with you.",
+      `Here is exactly what we found and what it costs us to put right:`,
+      claimLines(claim, base),
+      `Unless we hear from you, we will charge this to the card you booked with on <strong>${due}</strong>.` +
+        (b.cardLast4 ? ` That is the ${cardWords(b)}.` : ""),
+      `If you think any of this is wrong, or you would like to talk it through, please reply to this email or ring us on ${s.phone} before then and we will not take anything while we look into it.`,
+      "We charge only what it actually costs us to put right, never more.",
+    ],
+  });
+}
+
+function cardWords(b: { cardBrand: string; cardLast4: string }) {
+  const brand = b.cardBrand
+    ? b.cardBrand.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    : "card";
+  return `${brand} ending ${b.cardLast4}`;
+}
+
+/** The receipt, sent the moment the money is actually taken. */
+export async function sendDamageCharged(claimId: string) {
+  const [claim, s] = await Promise.all([claimFor(claimId), prisma.siteSettings.findUnique({ where: { id: 1 } })]);
+  if (!claim || !s) return false;
+  const b = claim.booking;
+  const base = (s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "");
+
+  return sendEmail({
+    to: b.guestEmail,
+    subject: `Receipt for ${money(claim.total)} - ${claim.reference}`,
+    heading: "Your receipt",
+    body: [
+      `We have taken ${money(claim.total)} from ${b.cardLast4 ? `the ${cardWords(b)}` : "your card"} for the damage from your stay on ${formatDate(b.checkIn)}. This email is your receipt.`,
+      claimLines(claim, base),
+      `It will show on your statement as ${s.siteName}.`,
+      `If you believe this is wrong, please ring us on ${s.phone} and we will look into it straight away.`,
+    ],
+  });
+}
+
+/**
+ * "Please pay here instead." Sent when the card on file will not take the
+ * charge, or when there was never a card to take, as with a phone booking.
+ */
+export async function sendDamagePayRequest(claimId: string) {
+  const [claim, s] = await Promise.all([claimFor(claimId), prisma.siteSettings.findUnique({ where: { id: 1 } })]);
+  if (!claim || !s || !claim.payLinkUrl) return false;
+  const b = claim.booking;
+  const base = (s.siteUrl || "https://paddockshotel.com").replace(/\/$/, "");
+
+  return sendEmail({
+    to: b.guestEmail,
+    subject: `Payment request for ${money(claim.total)} - ${claim.reference}`,
+    heading: "A payment request",
+    body: [
+      claim.noteToGuest || `Following your stay on ${formatDate(b.checkIn)}, there is ${money(claim.total)} to settle for damage in the room.`,
+      claimLines(claim, base),
+      "You can pay securely by card using the button below. It goes to our payment provider, Stripe, not to us, so your card details are never seen by the hotel.",
+      `If you think any of this is wrong, please reply to this email or ring us on ${s.phone} instead of paying, and we will look into it.`,
+    ],
+    button: { label: `Pay ${money(claim.total)} securely`, url: claim.payLinkUrl },
+  });
+}
+
+/** "Forget it." Sent when a claim the guest already knows about is dropped. */
+export async function sendDamageCancelled(claimId: string) {
+  const [claim, s] = await Promise.all([claimFor(claimId), prisma.siteSettings.findUnique({ where: { id: 1 } })]);
+  if (!claim || !s) return false;
+  const b = claim.booking;
+
+  return sendEmail({
+    to: b.guestEmail,
+    subject: `Good news about ${claim.reference}`,
+    heading: "We are not going to charge you",
+    body: [
+      `We wrote to you about damage following your stay on ${formatDate(b.checkIn)}. We have looked at it again and we are not going to charge you anything, so there is nothing for you to do.`,
+      claim.cancelReason ? `Our note: ${claim.cancelReason}` : "",
+      "Nothing has been taken from your card, and the claim is now closed.",
+      `Sorry for the worry. We hope to see you again.`,
+    ].filter(Boolean),
+  });
+}
+
+/** Tell the hotel a guest has queried a damage claim, or paid one. */
+export async function notifyHotelDamage(claimId: string, what: "queried" | "paid" | "failed") {
+  const [claim, s] = await Promise.all([claimFor(claimId), prisma.siteSettings.findUnique({ where: { id: 1 } })]);
+  if (!claim || !s) return false;
+  const to = s.notifyEmail || s.email;
+  if (!to) return false;
+  const b = claim.booking;
+  const words = {
+    queried: "A guest has queried a damage claim",
+    paid: "A guest has paid a damage claim",
+    failed: "A damage claim could not be charged",
+  }[what];
+
+  return sendEmail({
+    to,
+    subject: `${words}: ${b.guestName}, ${claim.reference}`,
+    heading: words,
+    body: [
+      `${claim.reference}, ${money(claim.total)}, booking ${b.reference}.`,
+      `${b.guestName}<br>${b.guestEmail}${b.guestPhone ? `<br>${b.guestPhone}` : ""}`,
+      what === "failed" && claim.lastError ? `Stripe said: ${claim.lastError}` : "",
+    ].filter(Boolean),
+    button: {
+      label: "Open the booking",
+      url: `${(s.siteUrl || "").replace(/\/$/, "")}/admin/bookings/${b.id}`,
+    },
   });
 }

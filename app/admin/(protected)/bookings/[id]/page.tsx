@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { formatDate, money } from "@/lib/booking";
 import { approveBookingAction, cancelBookingAction, changeBookingAction, declineBookingAction, sendReviewNowAction } from "@/lib/booking-actions";
 import { Card, ErrorBanner, SavedBanner } from "@/components/admin/fields";
+import DamagePanel from "@/components/admin/DamagePanel";
+import { currentAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +20,9 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 
 export default async function BookingDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; cancelled?: string; error?: string; approved?: string; declined?: string; reviewsent?: string; changed?: string }>;
+  searchParams: Promise<{ saved?: string; cancelled?: string; error?: string; approved?: string; declined?: string; reviewsent?: string; changed?: string; dmgsaved?: string }>;
 }) {
-  const [{ id }, { saved, cancelled, error, approved, declined, reviewsent, changed }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, cancelled, error, approved, declined, reviewsent, changed, dmgsaved }] = await Promise.all([params, searchParams]);
   const b = await prisma.booking.findUnique({ where: { id }, include: { room: true, unit: true } });
   if (!b) notFound();
 
@@ -33,6 +35,21 @@ export default async function BookingDetail({ params, searchParams }: {
     orderBy: { order: "asc" },
     select: { id: true, name: true, basePrice: true },
   });
+  const [damageClaims, settings, admin] = await Promise.all([
+    prisma.damageClaim.findMany({
+      where: { bookingId: id },
+      include: { lines: { orderBy: { createdAt: "asc" } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.siteSettings.findUnique({
+      where: { id: 1 },
+      select: { damageCardOnFile: true, damageNoticeDays: true },
+    }),
+    currentAdmin(),
+  ]);
+  // Damage is something you deal with after a stay, so the panel only shows
+  // on a booking that actually went ahead, or one that already has a claim.
+  const showDamage = b.status === "confirmed" || damageClaims.length > 0;
 
   return (
     <div>
@@ -46,6 +63,7 @@ export default async function BookingDetail({ params, searchParams }: {
       <SavedBanner show={declined === "1"} text="Declined. The hold on their card has been released and the guest has been told." />
       <SavedBanner show={reviewsent === "1"} text="Review request sent." />
       <SavedBanner show={!!changed} text={changed || ""} />
+      <SavedBanner show={!!dmgsaved} text={dmgsaved || ""} />
       <SavedBanner show={cancelled === "1"} text={b.refundedAmount ? `Cancelled and ${money(b.refundedAmount)} refunded.` : "Booking cancelled."} />
       <ErrorBanner message={error} />
 
@@ -108,6 +126,16 @@ export default async function BookingDetail({ params, searchParams }: {
           )}
         </div>
       </Card>
+
+      {showDamage && (
+        <DamagePanel
+          booking={b}
+          claims={damageClaims}
+          noticeDays={settings?.damageNoticeDays ?? 3}
+          isOwner={admin?.role === "owner"}
+          cardOnFileOn={!!settings?.damageCardOnFile}
+        />
+      )}
 
       {b.status === "awaiting_approval" && (
         <Card title="This booking needs your decision">

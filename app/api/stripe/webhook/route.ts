@@ -41,6 +41,18 @@ export async function POST(req: Request) {
       return new Response("ok");
     }
 
+    // A damage claim the guest has paid through the link we emailed them.
+    if (session.metadata?.type === "damage_claim" && session.metadata.claimId) {
+      const { markClaimPaid } = await import("@/lib/damage");
+      const { notifyHotelDamage } = await import("@/lib/email");
+      const paymentId = typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id ?? "";
+      const paid = await markClaimPaid(session.metadata.claimId, paymentId).catch(() => null);
+      if (paid) await notifyHotelDamage(paid.id, "paid").catch(() => {});
+      return new Response("ok");
+    }
+
     const booking = await confirmFromSession(session.id);
     // Only on the first settle, so a repeated webhook does not email twice.
     if (booking && !booking.guestEmailsSent.includes("received")) {

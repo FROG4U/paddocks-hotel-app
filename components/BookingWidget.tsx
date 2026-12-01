@@ -42,12 +42,13 @@ type Offer = { id: string; name: string; badge: string; description: string; ima
 
 export default function BookingWidget({
   rooms, mealPlans, offers, initialRoom, phone, paymentsOn, cancelled,
-  checkInTime, checkOutTime, terms, roomTerms, marketingText, requireApproval,
+  checkInTime, checkOutTime, terms, roomTerms, damageNotice, marketingText, requireApproval,
 }: {
   rooms: Room[]; mealPlans: MealPlan[]; offers: Offer[]; initialRoom: string; phone: string;
   paymentsOn: boolean; cancelled: boolean;
   checkInTime: string; checkOutTime: string;
-  terms: string; roomTerms: Record<string, string>; marketingText: string; requireApproval: boolean;
+  terms: string; roomTerms: Record<string, string>; damageNotice: string;
+  marketingText: string; requireApproval: boolean;
 }) {
   const today = useMemo(() => todayUK(), []);
   const [roomSlug, setRoomSlug] = useState(initialRoom || rooms[0]?.slug || "");
@@ -426,6 +427,16 @@ export default function BookingWidget({
                     </button>.
                   </span>
                 </label>
+                {damageNotice && (
+                  <p className="text-xs text-ink/60 bg-cream/70 rounded-md px-3 py-2 leading-relaxed">
+                    Your card is kept securely with Stripe until after your stay, so we can charge
+                    for any damage. We only ever charge what it costs to put right, and you will be
+                    sent an itemised breakdown with photographs before anything is taken.{" "}
+                    <button type="button" onClick={() => setShowTerms(true)} className="underline text-navy">
+                      Read the full terms
+                    </button>.
+                  </p>
+                )}
                 {marketingText && (
                   <label className="flex items-start gap-2 text-xs text-ink/70">
                     <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)}
@@ -473,6 +484,14 @@ export default function BookingWidget({
               <p>Check in from {checkInTime}. Check out by {checkOutTime}.</p>
               {((roomSlug && roomTerms[roomSlug]) || terms)
                 .split("\n").filter(Boolean).map((line, i) => <p key={i}>{line}</p>)}
+              {damageNotice && (
+                <>
+                  <p className="font-semibold text-navy pt-1">Damage and your card</p>
+                  {damageNotice.split("\n").filter(Boolean).map((line, i) => (
+                    <p key={`d${i}`}>{line}</p>
+                  ))}
+                </>
+              )}
               {!terms && !(roomSlug && roomTerms[roomSlug]) && (
                 <p className="text-ink/50">
                   Please call us on {phone} if you have any questions about your booking.

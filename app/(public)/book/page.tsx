@@ -185,6 +185,7 @@ export default async function BookPage({ searchParams }:
             checkInTime={s.checkInTime}
             checkOutTime={s.checkOutTime}
             terms={s.termsText}
+            damageNotice={s.damageCardOnFile ? s.damageTerms : ""}
             roomTerms={Object.fromEntries(rooms.filter((r) => r.termsText).map((r) => [r.slug, r.termsText]))}
             marketingText={s.marketingOptInText}
             requireApproval={s.requireApproval}
