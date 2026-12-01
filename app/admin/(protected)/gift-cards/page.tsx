@@ -331,7 +331,7 @@ export default async function GiftCardsAdminPage({
             <ul className="text-sm text-ink/75 space-y-2 list-disc pl-5">
               <li>A card is used in one go. No change is given and nothing is carried over.</li>
               <li>Guests hand them in at reception. A card cannot be applied to an online booking.</li>
-              <li>Cards last two years from the day they are bought.</li>
+              <li>Cards last one year from the day they are bought.</li>
               <li>
                 Amounts offered on the website: {AMOUNTS.map((a) => `£${a / 100}`).join(", ")}, or
                 any amount from {money(MIN)} to {money(MAX)}.

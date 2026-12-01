@@ -146,7 +146,7 @@ export default function BuyForm({
           {busy ? "Taking you to payment…" : "Buy this gift card"}
         </button>
         <p className="text-xs text-ink/50 w-full">
-          Paid securely by card. Valid for two years, towards a room, a meal or an occasion.
+          Paid securely by card. Valid for a year, towards a room, a meal or an occasion.
         </p>
       </div>
     </form>

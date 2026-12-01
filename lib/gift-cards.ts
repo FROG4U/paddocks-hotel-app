@@ -14,7 +14,7 @@ import { money } from "./booking";
 export const AMOUNTS = [5000, 10000, 15000, 25000, 50000]; // pence
 export const MIN = 2500;
 export const MAX = 100000;
-export const EXPIRY_MONTHS = 24;
+export const EXPIRY_MONTHS = 12;
 
 export const OCCASIONS = [
   "", "Birthday", "Anniversary", "Christmas", "Wedding", "Thank you", "Just because",

@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Gift Cards",
     description:
-      "Give a night in the Wye Valley. Gift cards for The Paddocks Hotel in Symonds Yat West, sent by email with your own message, and valid for two years towards a room, a meal or an occasion.",
+      "Give a night in the Wye Valley. Gift cards for The Paddocks Hotel in Symonds Yat West, sent by email with your own message, and valid for a year towards a room, a meal or an occasion.",
     keywords: "hotel gift card Ross-on-Wye, hotel voucher Wye Valley, gift voucher Symonds Yat, hotel gift voucher Herefordshire",
   };
 }
