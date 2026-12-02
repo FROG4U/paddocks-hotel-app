@@ -6,6 +6,8 @@ import Image from "next/image";
 type Room = {
   slug: string; name: string; image: string; maxGuests: number;
   basePrice: number; shortDesc: string; bedType: string;
+  // Set only when an advertised discount lowers this room's rate.
+  offer?: { price: number; was: number; rule: string } | null;
 };
 type MealPlan = {
   id: string; name: string; description: string;
@@ -38,7 +40,12 @@ const addMonths = (first: string, n: number) => {
 const nice = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
 
-type Offer = { id: string; name: string; badge: string; description: string; image: string; roomSlug: string | null };
+// `line` is the offer written out from its own dates and value, used when
+// the hotel left the description blank.
+type Offer = {
+  id: string; name: string; badge: string; description: string; line: string;
+  image: string; roomSlug: string | null;
+};
 
 export default function BookingWidget({
   rooms, mealPlans, offers, initialRoom, phone, paymentsOn, cancelled,
@@ -232,9 +239,15 @@ export default function BookingWidget({
                     </div>
                   )}
                   <div className="px-4 py-3">
-                    {o.badge && <span className="inline-block text-[10px] font-bold uppercase bg-gold text-navy rounded px-2 py-0.5 mb-1.5">{o.badge}</span>}
+                    {o.badge && (
+                      <span className="inline-block text-[10px] font-bold uppercase bg-accent text-white rounded px-2 py-0.5 mb-1.5">
+                        {o.badge}
+                      </span>
+                    )}
                     <p className="font-display text-navy uppercase text-sm">{o.name}</p>
-                    {o.description && <p className="text-xs text-ink/70 mt-1 leading-relaxed">{o.description}</p>}
+                    {(o.description || o.line) && (
+                      <p className="text-xs text-ink/70 mt-1 leading-relaxed">{o.description || o.line}</p>
+                    )}
                   </div>
                 </button>
               ))}
@@ -261,7 +274,14 @@ export default function BookingWidget({
                 <div className="px-4 pt-3 pb-1.5">
                   <p className="font-display text-navy uppercase">{r.name}</p>
                   <p className="text-sm text-ink/60">
-                    From {money(r.basePrice)} a night · sleeps {r.maxGuests}
+                    {r.offer ? (
+                      <>
+                        From <span className="line-through text-ink/40">{money(r.offer.was)}</span>{" "}
+                        <span className="text-accent font-semibold">{money(r.offer.price)}</span> a night
+                      </>
+                    ) : (
+                      <>From {money(r.basePrice)} a night</>
+                    )} · sleeps {r.maxGuests}
                     {r.bedType ? ` · ${r.bedType}` : ""}
                   </p>
                 </div>

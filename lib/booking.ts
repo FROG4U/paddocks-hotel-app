@@ -150,7 +150,7 @@ export async function calendarFor(roomId: string, from: string, to: string): Pro
 
 // ── Prices ─────────────────────────────────────────────────────────────
 
-type Rule = Awaited<ReturnType<typeof activeRules>>[number];
+export type Rule = Awaited<ReturnType<typeof activeRules>>[number];
 
 function activeRules(roomId: string) {
   return prisma.priceRule.findMany({
@@ -163,7 +163,7 @@ function activeRules(roomId: string) {
  * single best percentage or amount-off discount is taken. Discounts do not
  * stack, so the guest always sees one clear saving.
  */
-function priceNight(base: number, date: string, rules: Rule[], stayNights: number) {
+export function priceNight(base: number, date: string, rules: Rule[], stayNights: number) {
   const day = weekday(date);
   const applies = rules.filter((r) =>
     r.start <= date && r.end >= date

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 import { stripeConfigured } from "@/lib/stripe";
-import { todayUK } from "@/lib/booking";
+import { nameSaysSaving, offerLine, offerPrices, offerSaving } from "@/lib/offers";
 import { innRoadLink, looksLikeUrl } from "@/lib/innroad";
 
 export const dynamic = "force-dynamic";
@@ -145,19 +145,15 @@ export default async function BookPage({ searchParams }:
     );
   }
 
-  const today = todayUK();
-  const [rooms, mealPlans, offers] = await Promise.all([
+  const [rooms, mealPlans] = await Promise.all([
     prisma.room.findMany({
       where: { bookable: true, basePrice: { gt: 0 }, units: { some: { active: true } } },
       orderBy: { order: "asc" },
     }),
     prisma.mealPlan.findMany({ where: { active: true }, orderBy: { order: "asc" } }),
-    prisma.priceRule.findMany({
-      where: { active: true, showOnSite: true, end: { gte: today } },
-      orderBy: { start: "asc" },
-    }),
   ]);
   const roomById = new Map(rooms.map((r) => [r.id, r.slug]));
+  const { offers, prices } = await offerPrices(rooms);
 
   return (
     <>
@@ -168,6 +164,7 @@ export default async function BookPage({ searchParams }:
             rooms={rooms.map((r) => ({
               slug: r.slug, name: r.name, image: r.heroImage, maxGuests: r.maxGuests,
               basePrice: r.basePrice, shortDesc: r.shortDesc, bedType: r.bedType,
+              offer: prices.get(r.id) ?? null,
             }))}
             mealPlans={mealPlans.map((m) => ({
               id: m.id, name: m.name, description: m.description,
@@ -175,7 +172,10 @@ export default async function BookPage({ searchParams }:
               pricePerPerson: m.pricePerPerson, childPrice: m.childPrice,
             }))}
             offers={offers.map((o) => ({
-              id: o.id, name: o.name, badge: o.badge, description: o.description, image: o.image,
+              id: o.id, name: o.name,
+              badge: o.badge || (nameSaysSaving(o) ? "" : offerSaving(o)),
+              description: o.description,
+              line: offerLine(o), image: o.image,
               roomSlug: o.roomId ? roomById.get(o.roomId) ?? null : null,
             }))}
             initialRoom={room && rooms.some((r) => r.slug === room) ? room : ""}

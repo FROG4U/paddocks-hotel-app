@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import Hero from "@/components/Hero";
+import OfferRibbon from "@/components/OfferRibbon";
 import { getPage, getSettings, parseSections } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 
@@ -73,6 +74,10 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* 0 - Offer ribbon. Renders nothing unless a discount is running and
+          the hotel ticked "show on site" against it. */}
+      <OfferRibbon />
+
       {/* 1 - Hero (full viewport height) */}
       <Hero
         eyebrow={page?.heroEyebrow}

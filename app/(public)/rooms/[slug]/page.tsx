@@ -4,7 +4,9 @@ import Hero from "@/components/Hero";
 import { getRoom, getSettings } from "@/lib/data";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { money, nightlyFrom } from "@/lib/booking";
+import { nightlyFrom } from "@/lib/booking";
+import OfferPrice from "@/components/OfferPrice";
+import { offerPrices } from "@/lib/offers";
 import { breadcrumbJsonLd, JsonLd, pageMetadata, roomJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -29,10 +31,13 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
   if (!room) notFound();
 
   // Rooms that can be booked online go straight to the booking page for that room.
-  const [units, images] = await Promise.all([
+  const [units, images, { prices }] = await Promise.all([
     prisma.roomUnit.count({ where: { roomId: room.id, active: true } }),
     prisma.roomImage.findMany({ where: { roomId: room.id }, orderBy: { order: "asc" } }),
+    offerPrices([room]),
   ]);
+  // Set only while an advertised discount really lowers this room's rate.
+  const offer = prices.get(room.id) ?? null;
   const builtinReady = s.bookingMode === "builtin" && room.bookable && room.basePrice > 0 && units > 0;
   const viaInnRoad = s.bookingMode === "innroad" && !!s.innRoadUrl;
   const online = builtinReady || viaInnRoad;
@@ -52,9 +57,13 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
       />
       <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-3xl px-6 text-center">
-          {nightlyFrom(room) && (
+          {offer ? (
+            <p className="text-lg text-ink/70 mb-6">
+              <OfferPrice base={room.basePrice} offer={offer} size="large" suffix="per night" />
+            </p>
+          ) : nightlyFrom(room) ? (
             <p className="text-2xl font-display text-gold mb-6">{nightlyFrom(room)}</p>
-          )}
+          ) : null}
           <div className="prose-body text-lg text-ink/80 leading-relaxed">
             {(room.description || room.shortDesc)
               .split("\n")
@@ -64,8 +73,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
           {room.bedType && <p className="mt-6 text-ink/60">{room.bedType} · sleeps {room.maxGuests}</p>}
           {builtinReady && (
             <>
-              <p className="mt-6 text-ink/70">From <span className="font-display text-2xl text-navy">{money(room.basePrice)}</span> a night</p>
-              <p className="text-sm text-ink/50 mt-1">Check in from {s.checkInTime} · check out by {s.checkOutTime}</p>
+              <p className="mt-6 text-sm text-ink/50">Check in from {s.checkInTime} · check out by {s.checkOutTime}</p>
             </>
           )}
           <a href={bookHref}
