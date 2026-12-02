@@ -58,6 +58,19 @@ export default function BookingWidget({
   marketingText: string; requireApproval: boolean;
 }) {
   const today = useMemo(() => todayUK(), []);
+  // The lowest nightly price any room is going for under an advertised offer.
+  // Printed only when it beats the cheapest ordinary room, so a surcharge
+  // running over the same nights cannot leave the promotion quoting a "from"
+  // price that is dearer than the everyday one.
+  const lowestOffer = (() => {
+    let low = 0, normal = 0;
+    for (const r of rooms) {
+      if (!normal || r.basePrice < normal) normal = r.basePrice;
+      if (r.offer && (!low || r.offer.price < low)) low = r.offer.price;
+    }
+    return low > 0 && low < normal ? low : 0;
+  })();
+
   const [roomSlug, setRoomSlug] = useState(initialRoom || rooms[0]?.slug || "");
   const room = rooms.find((r) => r.slug === roomSlug);
 
@@ -228,25 +241,37 @@ export default function BookingWidget({
         {offers.length > 0 && (
           <div className="mb-10">
             <h2 className="caption-title mb-3">Our current offers</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {/* One offer to a row, the full width of the room grid beside it,
+                so a discount reads as a promotion rather than a fourth card
+                the eye files away with the rooms. */}
+            <div className="space-y-3">
               {offers.map((o) => (
                 <button key={o.id} type="button"
                   onClick={() => { if (o.roomSlug) pickRoom(o.roomSlug); }}
-                  className={`text-left rounded-lg overflow-hidden border border-gold/50 bg-cream/40 ${o.roomSlug ? "hover:border-gold" : "cursor-default"}`}>
+                  className={`w-full text-left rounded-lg overflow-hidden border border-gold/50 border-l-4 border-l-accent bg-cream/50 flex flex-col sm:flex-row transition ${o.roomSlug ? "hover:border-gold hover:bg-cream" : "cursor-default"}`}>
                   {o.image && (
-                    <div className="relative aspect-[16/9]">
-                      <Image src={o.image} alt={o.name} fill className="object-cover" sizes="(max-width:640px) 100vw, 320px" />
+                    <div className="relative w-full aspect-[16/9] sm:w-52 sm:aspect-auto sm:self-stretch flex-none">
+                      <Image src={o.image} alt={o.name} fill className="object-cover" sizes="(max-width:640px) 100vw, 208px" />
                     </div>
                   )}
-                  <div className="px-4 py-3">
-                    {o.badge && (
-                      <span className="inline-block text-[10px] font-bold uppercase bg-accent text-white rounded px-2 py-0.5 mb-1.5">
-                        {o.badge}
-                      </span>
-                    )}
-                    <p className="font-display text-navy uppercase text-sm">{o.name}</p>
-                    {(o.description || o.line) && (
-                      <p className="text-xs text-ink/70 mt-1 leading-relaxed">{o.description || o.line}</p>
+                  <div className="flex-1 px-5 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <div className="min-w-0">
+                      {o.badge && (
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wide bg-accent text-white rounded px-2 py-0.5 mb-1.5">
+                          {o.badge}
+                        </span>
+                      )}
+                      <p className="font-display text-navy uppercase text-base sm:text-lg leading-tight">{o.name}</p>
+                      {(o.description || o.line) && (
+                        <p className="text-sm text-ink/70 mt-1 leading-relaxed">{o.description || o.line}</p>
+                      )}
+                    </div>
+                    {lowestOffer > 0 && (
+                      <div className="text-left sm:text-right flex-none">
+                        <p className="text-[11px] uppercase tracking-wide text-ink/50">Rooms from</p>
+                        <p className="font-display text-2xl sm:text-3xl text-accent leading-none mt-0.5">{money(lowestOffer)}</p>
+                        <p className="text-[11px] text-ink/50 mt-1">a night</p>
+                      </div>
                     )}
                   </div>
                 </button>
