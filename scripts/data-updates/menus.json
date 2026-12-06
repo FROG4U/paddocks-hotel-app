@@ -1,0 +1,672 @@
+{
+ "menus": [
+  {
+   "name": "Dinner Menu",
+   "slug": "dinner",
+   "order": 0,
+   "intro": "Served in the restaurant every evening.",
+   "footnote": "Our dishes may contain or have come into contact with peanuts, tree nuts, soy, eggs, wheat, fish, shellfish or dairy products.\nIf you have any food intolerances, please tell us when you book your table or let the person making the booking know. You can also ask the manager or your server for advice before ordering.",
+   "metaTitle": "Dinner Menu | The Paddocks Hotel, Symonds Yat West",
+   "metaDescription": "Our dinner menu at The Paddocks: starters, tandoori and curry mains, sides and homemade puddings, near Ross-on-Wye.",
+   "sections": [
+    {
+     "name": "Assorted Sides",
+     "note": "",
+     "items": [
+      {
+       "name": "Papadoms",
+       "description": "",
+       "price": "£0.90",
+       "variants": "PLAIN | SPICED",
+       "allergens": ""
+      },
+      {
+       "name": "Assorted Pickles & Chutney",
+       "description": "Mango Chutney | Mint Sauce | Tamarind Sauce | Lime Pickle | Onion Salad",
+       "price": "£0.90",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Mixed Raitha",
+       "description": "(Tomatoes And Cucumber)",
+       "price": "£3.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Chips",
+       "description": "",
+       "price": "£3.50",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Masala Chips",
+       "description": "",
+       "price": "£5.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Green Salad",
+       "description": "",
+       "price": "£2.50",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Starters",
+     "note": "",
+     "items": [
+      {
+       "name": "Onion Bhajis",
+       "description": "Finely chopped onions and special herbs fried with lentils.",
+       "price": "£6.00",
+       "variants": "",
+       "allergens": "eggs,vegetarian"
+      },
+      {
+       "name": "Aloo Chops with Garlic Mushrooms",
+       "description": "Soft and fluffy spiced potato balls, served on a bed of sauteed mushrooms and garlic.",
+       "price": "£6.00",
+       "variants": "",
+       "allergens": "eggs,vegetarian"
+      },
+      {
+       "name": "Chicken 65",
+       "description": "Crispy South Indian-style chicken bites marinated in spices, fried, and tossed with curry leaves and chilli.",
+       "price": "£7.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Chicken Tikka",
+       "description": "Tender pieces of chicken marinated in yoghurt and spices, cooked in the tandoor for a smoky flavour.",
+       "price": "£7.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Sheek Kebab",
+       "description": "Minced lamb flavoured with nutmeg, fresh mint, brown onion and ginger, then cooked in the tandoor.",
+       "price": "£7.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Lamb Chops",
+       "description": "Lamb chops marinated with garlic, ginger, ground coriander, and mustard, dipped in yoghurt, left overnight and cooked in the tandoor.",
+       "price": "£8.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Fish Pakora",
+       "description": "Boneless pieces of Bangladeshi white fish marinated in light spices, coated in batter and deep-fried until crispy and golden.",
+       "price": "£7.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "King Prawn Puri",
+       "description": "King prawns cooked in a bhuna-style sauce, served with fried puffy bread.",
+       "price": "£8.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Meat Platter",
+       "description": "Succulent mix of chicken tikka, sheek kebab, lamb-filled mushrooms and onion bhajis.",
+       "price": "£12.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Shabji Platter",
+       "description": "A delightful vegetarian combination of pakora, onion bhaji, vegetable samosa, and paneer tikka.",
+       "price": "£12.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Paneer Shaslick",
+       "description": "Cubes of Indian cheese cooked in the tandoor with diced onions and bell peppers, tossed with mushrooms.",
+       "price": "£7.00",
+       "variants": "",
+       "allergens": "vegetarian"
+      }
+     ]
+    },
+    {
+     "name": "Mains",
+     "note": "",
+     "items": [
+      {
+       "name": "Chettinad",
+       "description": "A spicy South Indian curry with tender lamb, coconut and aromatic spices.",
+       "price": "£15.00",
+       "variants": "Chicken | Lamb",
+       "allergens": ""
+      },
+      {
+       "name": "Jalfrezi",
+       "description": "Tender lamb cooked with peppers, onions, and green chillies in a medium-spiced sauce.",
+       "price": "£15.00",
+       "variants": "Chicken | Lamb",
+       "allergens": ""
+      },
+      {
+       "name": "Authentic Staff Curry",
+       "description": "A traditional chef-style curry, rich in spices and full of authentic flavour.",
+       "price": "£16.00",
+       "variants": "Lamb | Chicken",
+       "allergens": ""
+      },
+      {
+       "name": "Chicken Korma",
+       "description": "Tender pieces of chicken cooked slowly in a rich, creamy sauce made with aromatic spices, ground almonds and coconut.",
+       "price": "£12.00",
+       "variants": "",
+       "allergens": "dairy,nuts"
+      },
+      {
+       "name": "Lamb Shank",
+       "description": "Slow-cooked lamb shank simmered in a rich, aromatic sauce until tender and full of flavour.",
+       "price": "£20.00",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Massala",
+       "description": "Chargrilled tikka pieces simmered in a creamy tomato and cashew-based sauce.",
+       "price": "£15.00",
+       "variants": "Chicken Tikka | Lamb Tikka",
+       "allergens": "dairy,nuts"
+      },
+      {
+       "name": "Delhi Butter Chicken",
+       "description": "Succulent chicken cooked in a smooth, buttery tomato sauce with a touch of cream and aromatic spices.",
+       "price": "£15.00",
+       "variants": "",
+       "allergens": "dairy,nuts"
+      },
+      {
+       "name": "Murgi Massala",
+       "description": "Tandoori chicken, minced lamb and boiled egg cooked in medium-spiced bhuna sauce.",
+       "price": "£15.00",
+       "variants": "",
+       "allergens": "eggs"
+      },
+      {
+       "name": "Northern Bengal Garlic Chilli",
+       "description": "Bangladeshi-style chicken or lamb fried with garlic, green chillies, and onions, then cooked in a spicy sauce for a rich, hot flavour.",
+       "price": "£15.00",
+       "variants": "Chicken | Lamb",
+       "allergens": ""
+      },
+      {
+       "name": "Lime Ginger Sea Bass",
+       "description": "Pan-fried fillets of sea bass, served on a bed of sautéed spinach, cherry tomatoes and red pepper.",
+       "price": "£15.00",
+       "variants": "",
+       "allergens": "crustaceans"
+      },
+      {
+       "name": "Salmon Mumtaz",
+       "description": "Prime Scottish salmon marinated in ginger, garlic and mustard oil, roasted in a clay oven, served on spiced potatoes and cauliflower.",
+       "price": "£15.00",
+       "variants": "",
+       "allergens": "crustaceans"
+      }
+     ]
+    },
+    {
+     "name": "Desserts",
+     "note": "",
+     "items": [
+      {
+       "name": "Cheese Platter",
+       "description": "Cheddar, Brie and Blue Cheese served with chutney, biscuits and grapes.",
+       "price": "£8.95",
+       "variants": "",
+       "allergens": "dairy,gluten"
+      },
+      {
+       "name": "Homemade Apple Crumble",
+       "description": "Served with custard.",
+       "price": "£7.95",
+       "variants": "",
+       "allergens": "dairy,gluten"
+      },
+      {
+       "name": "Homemade Sticky Toffee Pudding",
+       "description": "Served with sticky toffee sauce and ice cream.",
+       "price": "£7.95",
+       "variants": "",
+       "allergens": "dairy,gluten"
+      },
+      {
+       "name": "Homemade Chocolate Brownie",
+       "description": "Served with sticky toffee sauce and ice cream.",
+       "price": "£7.95",
+       "variants": "",
+       "allergens": "dairy,gluten"
+      },
+      {
+       "name": "Ice Cream",
+       "description": "Three scoops of selected ice cream: chocolate, strawberry, vanilla or clotted cream.",
+       "price": "£6.95",
+       "variants": "",
+       "allergens": "dairy"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Beverage Menu",
+   "slug": "drinks",
+   "order": 1,
+   "intro": "Wines, beers, spirits and soft drinks at the bar.",
+   "footnote": "Please drink responsibly.",
+   "metaTitle": "Drinks & Bar Menu | The Paddocks Hotel, Symonds Yat West",
+   "metaDescription": "Wines, lagers, ales, cider, gin, whisky and more at the bar of The Paddocks Hotel, near Ross-on-Wye.",
+   "sections": [
+    {
+     "name": "Gin",
+     "note": "",
+     "items": [
+      {
+       "name": "Gordon's Gin",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Gordon's Mediterranean Orange",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Gordon's Morello Cherry",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Gordon's Lemon & Orange",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Gordon's Pink Gin",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Bombay Gin",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Liqueurs",
+     "note": "",
+     "items": [
+      {
+       "name": "Tia Maria",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Baileys",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "dairy"
+      }
+     ]
+    },
+    {
+     "name": "Vodka",
+     "note": "",
+     "items": [
+      {
+       "name": "Smirnoff Vodka",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Grey Goose Vodka",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Rum",
+     "note": "",
+     "items": [
+      {
+       "name": "Captain Morgan Dark Rum",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Captain Morgan Spiced Rum",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Bacardi",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      },
+      {
+       "name": "Malibu",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Whisky & Whiskey",
+     "note": "",
+     "items": [
+      {
+       "name": "Bell's Whisky",
+       "description": "Scotch whisky.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Glenfiddich",
+       "description": "Single malt Scotch whisky.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Jameson",
+       "description": "Irish whiskey.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Jack Daniel's",
+       "description": "Tennessee whiskey.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Jack Daniel's Apple",
+       "description": "Flavoured Tennessee whiskey.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Jim Beam",
+       "description": "Bourbon whiskey.",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      }
+     ]
+    },
+    {
+     "name": "Brandy",
+     "note": "",
+     "items": [
+      {
+       "name": "Napoleon Brandy",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Cognac",
+     "note": "",
+     "items": [
+      {
+       "name": "Martell Cognac",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": ""
+      }
+     ]
+    },
+    {
+     "name": "Red Wine",
+     "note": "",
+     "items": [
+      {
+       "name": "Malbec",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Shiraz",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Merlot",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      }
+     ]
+    },
+    {
+     "name": "White Wine",
+     "note": "",
+     "items": [
+      {
+       "name": "Pinot Grigio",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Chardonnay",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Sauvignon Blanc",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      }
+     ]
+    },
+    {
+     "name": "Rosé Wine",
+     "note": "",
+     "items": [
+      {
+       "name": "White Zinfandel",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Blush Pinot Grigio",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      }
+     ]
+    },
+    {
+     "name": "Prosecco & Sparkling Wine",
+     "note": "",
+     "items": [
+      {
+       "name": "Poretti",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      }
+     ]
+    },
+    {
+     "name": "Lagers",
+     "note": "",
+     "items": [
+      {
+       "name": "Poretti",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Peroni 0%",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Estrella Damm",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Carlsberg",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Butty Bach",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      }
+     ]
+    },
+    {
+     "name": "Ales",
+     "note": "",
+     "items": [
+      {
+       "name": "HPA",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Old Speckled Hen",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      }
+     ]
+    },
+    {
+     "name": "Stout",
+     "note": "",
+     "items": [
+      {
+       "name": "Guinness",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      },
+      {
+       "name": "Guinness 0%",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "gluten"
+      }
+     ]
+    },
+    {
+     "name": "Cider",
+     "note": "",
+     "items": [
+      {
+       "name": "Henry Westons",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Stowford Press",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      },
+      {
+       "name": "Rekorderlig",
+       "description": "",
+       "price": "",
+       "variants": "",
+       "allergens": "sulphites"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

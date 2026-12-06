@@ -41,13 +41,18 @@ export async function getPagesByGroup(group: string) {
 // Build the top navigation:
 // Home · Our Rooms(▾) · What We Offer(▾) · Explore · Food & Bar(▾) · Contact Us
 export async function getNav(): Promise<NavItem[]> {
-  const [rooms, offer, food, home, contact, exploreItems] = await Promise.all([
+  const [rooms, offer, food, home, contact, exploreItems, menus] = await Promise.all([
     getRooms(),
     getPagesByGroup("explore"),
     getPagesByGroup("food"),
     getPage("home"),
     getPage("contact"),
     getExploreItems(),
+    prisma.menu.findMany({
+      where: { active: true, showInNav: true },
+      orderBy: { order: "asc" },
+      select: { name: true, slug: true },
+    }),
   ]);
 
   const nav: NavItem[] = [];
@@ -65,12 +70,12 @@ export async function getNav(): Promise<NavItem[]> {
       children: offer.map((p) => ({ label: p.navLabel || p.title, href: `/${p.slug}` })),
     });
   if (exploreItems.length) nav.push({ label: "EXPLORE", href: "/explore" });
-  if (food.length)
-    nav.push({
-      label: "FOOD & BAR",
-      href: "#",
-      children: food.map((p) => ({ label: p.navLabel || p.title, href: `/${p.slug}` })),
-    });
+  const foodChildren = [
+    ...food.map((p) => ({ label: p.navLabel || p.title, href: `/${p.slug}` })),
+    ...menus.map((m) => ({ label: m.name, href: `/menus/${m.slug}` })),
+  ];
+  if (foodChildren.length)
+    nav.push({ label: "FOOD & BAR", href: "#", children: foodChildren });
   // Gift cards sell themselves if people can see them. They were only ever
   // linked from the footer, which almost nobody scrolls to.
   nav.push({ label: "GIFT CARDS", href: "/gift-cards" });

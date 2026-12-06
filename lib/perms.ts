@@ -52,6 +52,7 @@ export const PERM_GROUPS: PermGroup[] = [
     blurb: "The public pages, room descriptions and photos, and how the site reads on Google.",
     items: [
       { key: "pages", label: "Pages", href: "/admin/pages", icon: "page" },
+      { key: "menus", label: "Food Menus", href: "/admin/menus", icon: "meals" },
       { key: "rooms", label: "Rooms & Prices", href: "/admin/rooms", icon: "bed" },
       { key: "explore", label: "Explore", href: "/admin/explore", icon: "map" },
       { key: "seo", label: "SEO", href: "/admin/seo", icon: "search" },

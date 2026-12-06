@@ -622,3 +622,56 @@ model DamageLine {
 
   @@index([claimId])
 }
+
+
+// ── Food and drink menus ──
+// Each menu is its own thing the hotel can edit, so the dinner menu and the
+// beverage menu never have to be changed together, and a seasonal one can be
+// added and taken down without touching the rest.
+
+model Menu {
+  id        String  @id @default(cuid())
+  name      String                       // "Dinner Menu"
+  slug      String  @unique              // "dinner"
+  intro     String  @default("")         // a line under the heading
+  footnote  String  @default("")         // allergy wording, service charge, and such
+  order     Int     @default(0)
+  active    Boolean @default(true)       // off = hidden from the website, kept here
+  showInNav Boolean @default(true)
+
+  metaTitle       String @default("")
+  metaDescription String @default("")
+
+  sections  MenuSection[]
+  updatedAt DateTime @updatedAt
+}
+
+model MenuSection {
+  id     String @id @default(cuid())
+  menuId String
+  name   String                 // "Starters"
+  note   String @default("")    // "served 9am to 2pm"
+  order  Int    @default(0)
+
+  menu  Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  items MenuItem[]
+
+  @@index([menuId, order])
+}
+
+model MenuItem {
+  id          String @id @default(cuid())
+  sectionId   String
+  name        String
+  description String @default("")
+  // Kept as text on purpose: a menu says "from £0.90", "£15 / £17" and
+  // "market price" as readily as it says a number.
+  price       String @default("")
+  variants    String @default("")   // "Chicken | Lamb"
+  allergens   String @default("")   // comma separated keys, see lib/allergens.ts
+  order       Int    @default(0)
+
+  section MenuSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, order])
+}
