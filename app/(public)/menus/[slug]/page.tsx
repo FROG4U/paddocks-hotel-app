@@ -109,12 +109,15 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
                         <p className="text-sm text-ink/60 leading-relaxed mt-1 pr-16">{it.description}</p>
                       )}
                       {allergens.length > 0 && (
-                        <p className="flex flex-wrap items-center gap-2 mt-1.5">
+                        <p className="flex flex-wrap items-center gap-1.5 mt-2">
                           {allergens.map((a) => (
                             <span key={a.key}
-                              className={`inline-flex items-center gap-1 text-[11px] ${
-                                a.diet ? "text-green-700" : "text-ink/45"}`}>
-                              <AllergenIcon allergenKey={a.key} className="w-[15px] h-[15px]" />
+                              className={`inline-flex items-center gap-1.5 rounded-full border pl-1.5 pr-2.5 py-1
+                                text-[11px] font-semibold uppercase tracking-wide ${
+                                a.diet
+                                  ? "bg-green-50 border-green-300 text-green-800"
+                                  : "bg-amber-50 border-amber-300 text-amber-900"}`}>
+                              <AllergenIcon allergenKey={a.key} className="w-[17px] h-[17px]" />
                               {a.label}
                             </span>
                           ))}
@@ -132,9 +135,13 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
               <p className="text-[11px] uppercase tracking-[0.14em] text-ink/40 mb-3">What the marks mean</p>
               <ul className="flex flex-wrap gap-x-6 gap-y-2">
                 {key.map((a) => (
-                  <li key={a.key} className={`inline-flex items-center gap-1.5 text-xs ${
-                    a.diet ? "text-green-700" : "text-ink/60"}`}>
-                    <AllergenIcon allergenKey={a.key} className="w-4 h-4" />
+                  <li key={a.key} className="inline-flex items-center gap-2 text-xs text-ink/70">
+                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full border ${
+                      a.diet
+                        ? "bg-green-50 border-green-300 text-green-800"
+                        : "bg-amber-50 border-amber-300 text-amber-900"}`}>
+                      <AllergenIcon allergenKey={a.key} className="w-[17px] h-[17px]" />
+                    </span>
                     {a.short}
                   </li>
                 ))}
