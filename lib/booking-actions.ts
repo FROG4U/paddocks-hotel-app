@@ -249,23 +249,78 @@ export async function syncAllNowAction() {
 
 export async function addBlockAction(fd: FormData) {
   await requireAuth("calendar");
-  const unitId = str(fd, "unitId");
   const start = str(fd, "start");
   const end = str(fd, "end");
   const from = str(fd, "from") || todayUK();
+
+  // Several rooms at once, so closing a floor or the whole hotel is one action
+  // rather than twenty-six. The old single-room field is still read, so a
+  // bookmarked form or a browser without scripting keeps working.
+  const ids = [...new Set(
+    fd.getAll("unitIds").map(String).filter(Boolean).concat(str(fd, "unitId") || []),
+  )];
+
+  if (!ids.length) {
+    back("/admin/calendar", { from, error: "Tick at least one room to block." });
+  }
   if (!isDate(start) || !isDate(end) || end <= start) {
     back("/admin/calendar", { from, error: "Choose the first night and the day it is free again." });
   }
-  await prisma.calendarBlock.create({
-    data: { unitId, start, end, source: "manual", summary: str(fd, "summary") || "Blocked" },
+
+  // Only rooms that are really ours and in use, so a tampered or stale form
+  // cannot create blocks against anything else.
+  const units = await prisma.roomUnit.findMany({
+    where: { id: { in: ids }, active: true },
+    select: { id: true, name: true },
   });
-  back("/admin/calendar", { from, saved: "1" });
+  if (!units.length) {
+    back("/admin/calendar", { from, error: "Those rooms are no longer in use. Reload the page and try again." });
+  }
+
+  // Blocking stops new sales; it does not cancel guests already booked in.
+  // Worth saying plainly, because closing every room for a refurbishment is
+  // exactly where someone would otherwise assume the diary had been cleared.
+  const taken = await prisma.booking.findMany({
+    where: {
+      unitId: { in: units.map((u) => u.id) },
+      status: "confirmed",
+      checkIn: { lt: end },
+      checkOut: { gt: start },
+    },
+    select: { unitId: true },
+  });
+  const clashing = new Set(taken.map((b) => b.unitId)).size;
+
+  const summary = str(fd, "summary") || "Blocked";
+  await prisma.calendarBlock.createMany({
+    data: units.map((u) => ({ unitId: u.id, start, end, source: "manual", summary })),
+  });
+
+  back("/admin/calendar", {
+    from,
+    saved: "1",
+    blocked: String(units.length),
+    ...(clashing ? { clash: String(clashing) } : {}),
+  });
 }
 
 export async function deleteBlockAction(fd: FormData) {
   await requireAuth("calendar");
-  await prisma.calendarBlock.deleteMany({ where: { id: str(fd, "id"), source: "manual" } });
-  back("/admin/calendar", { from: str(fd, "from") || todayUK(), saved: "1" });
+  // Blocks are removed in the same batches they were made in. Taking twenty-six
+  // rooms off sale in one click and then putting them back one at a time would
+  // be worse than not having the bulk block at all.
+  const ids = [...new Set(
+    fd.getAll("ids").map(String).filter(Boolean).concat(str(fd, "id") || []),
+  )];
+  if (!ids.length) back("/admin/calendar", { from: str(fd, "from") || todayUK(), saved: "1" });
+  const gone = await prisma.calendarBlock.deleteMany({
+    where: { id: { in: ids }, source: "manual" },
+  });
+  back("/admin/calendar", {
+    from: str(fd, "from") || todayUK(),
+    saved: "1",
+    unblocked: String(gone.count),
+  });
 }
 
 // ── Bookings ──────────────────────────────────────────────────────────

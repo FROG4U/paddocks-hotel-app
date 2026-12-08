@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { addDays, formatDate, isDate, nightsOf, todayUK, weekday } from "@/lib/booking";
 import { addBlockAction, deleteBlockAction } from "@/lib/booking-actions";
 import { Card, ErrorBanner, SavedBanner } from "@/components/admin/fields";
+import BlockRoomPicker from "@/components/admin/BlockRoomPicker";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ type Cell =
   | { kind: "clash"; label: string };
 
 export default async function CalendarPage({ searchParams }:
-  { searchParams: Promise<{ from?: string; saved?: string; error?: string }> }) {
+  { searchParams: Promise<{ from?: string; saved?: string; error?: string; blocked?: string; clash?: string; unblocked?: string }> }) {
   const sp = await searchParams;
   const today = todayUK();
   const from = sp.from && isDate(sp.from) ? sp.from : today;
@@ -44,7 +45,36 @@ export default async function CalendarPage({ searchParams }:
   });
 
   const units = rooms.flatMap((r) => r.units.map((u) => ({ ...u, roomName: r.name })));
+  // What the block actually did. A bulk block that quietly lands on top of
+  // existing guests is the one failure worth spelling out, since the owner
+  // cannot see twenty-six rows at a glance.
+  const nBlocked = Number(sp.blocked) || 0;
+  const nClash = Number(sp.clash) || 0;
+  const nUnblocked = Number(sp.unblocked) || 0;
+  const blockedNote = nUnblocked
+    ? `${nUnblocked} room${nUnblocked === 1 ? "" : "s"} back on sale.`
+    : nBlocked
+    ? `${nBlocked} room${nBlocked === 1 ? "" : "s"} blocked.`
+      + (nClash ? ` ${nClash} of them still ${nClash === 1 ? "has a guest" : "have guests"} booked in for those nights, which this does not cancel.` : "")
+    : "Calendar updated.";
+
+  const blockGroups = rooms
+    .filter((r) => r.units.length)
+    .map((r) => ({ roomName: r.name, units: r.units.map((u) => ({ id: u.id, name: u.name })) }));
   const manualBlocks = units.flatMap((u) => u.blocks.filter((b) => b.source === "manual").map((b) => ({ ...b, unitName: u.name })));
+
+  // Blocks made in one go are shown as one line, so a hotel-wide closure reads
+  // as a single thing and can be lifted in a single click.
+  const blockBatches = [...manualBlocks
+    .reduce((map, b) => {
+      const key = `${b.start}|${b.end}|${b.summary}`;
+      const found = map.get(key);
+      if (found) found.rooms.push(b.unitName), found.ids.push(b.id);
+      else map.set(key, { key, start: b.start, end: b.end, summary: b.summary, rooms: [b.unitName], ids: [b.id] });
+      return map;
+    }, new Map<string, { key: string; start: string; end: string; summary: string; rooms: string[]; ids: string[] }>())
+    .values()]
+    .sort((a, b) => a.start.localeCompare(b.start));
   let clashes = 0;
 
   const grid = units.map((u) => {
@@ -71,7 +101,7 @@ export default async function CalendarPage({ searchParams }:
     <div className="max-w-none">
       <h1 className="font-display text-[26px] sm:text-3xl text-navy mb-1">Calendar</h1>
       <p className="text-ink/60 mb-6">Every room, four weeks at a time. Click a booking to open it.</p>
-      <SavedBanner show={sp.saved === "1"} text="Calendar updated." />
+      <SavedBanner show={sp.saved === "1"} text={blockedNote} />
       <ErrorBanner message={sp.error} />
       {clashes > 0 && (
         <p className="mb-5 rounded-md bg-red-600 text-white text-sm px-4 py-3">
@@ -143,35 +173,49 @@ export default async function CalendarPage({ searchParams }:
         <form action={addBlockAction}>
           <input type="hidden" name="from" value={from} />
           <Card title="Block dates">
-            <p className="text-sm text-ink/60 -mt-2">Take a room off sale, e.g. for decorating or a staff stay.</p>
-            <select name="unitId" required className={input}>
-              {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
+            <p className="text-sm text-ink/60 -mt-2">
+              Take rooms off sale, e.g. for decorating, a staff stay or a refurbishment.
+              Tick as many as you need, or every room at once.
+            </p>
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm"><span className="block text-ink/60 mb-1">First night</span><input type="date" name="start" required className={input} /></label>
-              <label className="text-sm"><span className="block text-ink/60 mb-1">Free again from</span><input type="date" name="end" required className={input} /></label>
+              <label className="text-sm">
+                <span className="block text-ink/60 mb-1">First night</span>
+                <input type="date" name="start" required className={input} />
+              </label>
+              <label className="text-sm">
+                <span className="block text-ink/60 mb-1">Free again from</span>
+                <input type="date" name="end" required className={input} />
+                <span className="block text-xs text-ink/45 mt-1">The morning it comes back, not the last night.</span>
+              </label>
             </div>
             <input name="summary" placeholder="Reason (only you see this)" className={input} />
-            <button className="bg-navy text-white font-semibold rounded-md px-5 py-2.5 hover:bg-navy/90">Block</button>
+            <BlockRoomPicker groups={blockGroups} />
           </Card>
         </form>
 
         <Card title="Your blocks in this view">
-          {manualBlocks.length === 0 && <p className="text-sm text-ink/50">None.</p>}
+          {blockBatches.length === 0 && <p className="text-sm text-ink/50">None.</p>}
           <ul className="divide-y divide-black/5 text-sm">
-            {manualBlocks.map((b) => (
-              <li key={b.id} className="py-2 flex items-center justify-between gap-3">
-                <span>
-                  <span className="text-navy font-medium">{b.unitName}</span>{" "}
+            {blockBatches.map((b) => (
+              <li key={b.key} className="py-2.5 flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="text-navy font-medium">
+                    {b.rooms.length === 1 ? b.rooms[0] : `${b.rooms.length} rooms`}
+                  </span>{" "}
                   <span className="text-ink/60">
                     {formatDate(b.start, { day: "numeric", month: "short" })} to {formatDate(b.end, { day: "numeric", month: "short" })}
                     {b.summary ? ` · ${b.summary}` : ""}
                   </span>
+                  {b.rooms.length > 1 && (
+                    <span className="block text-xs text-ink/45 mt-0.5">{b.rooms.join(", ")}</span>
+                  )}
                 </span>
-                <form action={deleteBlockAction}>
-                  <input type="hidden" name="id" value={b.id} />
+                <form action={deleteBlockAction} className="flex-none">
+                  {b.ids.map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
                   <input type="hidden" name="from" value={from} />
-                  <button className="text-xs text-accent hover:underline">Remove</button>
+                  <button className="text-xs text-accent hover:underline">
+                    {b.rooms.length === 1 ? "Remove" : `Remove all ${b.rooms.length}`}
+                  </button>
                 </form>
               </li>
             ))}
